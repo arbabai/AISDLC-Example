@@ -1,0 +1,4 @@
+{
+  "$comment": "Project quality checks. Empty until the first approved plan chooses a technology stack; the plan adds entries such as { \"name\": \"unit tests\", \"command\": \"npm test\" }. scripts/run-checks.mjs runs the harness validation and then each command, locally, in the Stop hook, and in CI.",
+  "checks": []
+}

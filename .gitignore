@@ -1,0 +1,25 @@
+# Personal Claude Code configuration (never commit)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and build output (the stack is chosen later; common defaults)
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+__pycache__/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
