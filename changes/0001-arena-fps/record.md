@@ -48,6 +48,7 @@
 | 2026-12-11 | 3 Weapon and damage | weapon.js: fire rate, magazine, auto/manual reload, instant-hit castShot, damage clamp. Tests AC-7 (logic), 8, 9, 10, 11, 12 red, then green | run-checks: 4/4 PASS (12 tests) | see next commit |
 | 2026-12-11 | 4 Match flow and input | match.js (start, playing, paused, won and lost states; restart; deaths resolved after both act), input.js (held keys, latches, actions, preventDefault, releaseAll), rng.js, bot stub. Tests AC-2, 3, 7 (through step), 18, 19, 20, 24, 37 red, then green | run-checks: 4/4 PASS (21 tests) | see next commit |
 | 2026-12-11 | 5 Bot AI | bot.js (patrol, chase and strafe, search; view cone and line of sight; reaction delay; fire interval; aim spread; stuck recovery; alert when shot), hurt handling with rate-limited flash, circle separation, duel.js harness on the real step(). Tests AC-13, 14, 15, 16, 17, 25 (logic), 35, 40. Two test-setup errors fixed during red/green (AC-14 cone-edge position was behind cover; AC-25 bot not held still); assertions unchanged | run-checks: 4/4 PASS (29 tests). Balance: AC-16 hit rate 0.58; AC-17 win rate 0.87, mean health on win 34.0 | see next commit |
+| 2026-12-11 | 6 Pickups | pickups.js (heal capped at max, not consumed at full health, respawn timer, player-first order), wired into step(). Tests AC-21, 22, 41 and the FR-15 bot pickup-seeking test. One setup fix: the FR-15 test player was visible to the bot | run-checks: 4/4 PASS (33 tests) | see next commit |
 
 ## Deviations from the approved spec or plan
 

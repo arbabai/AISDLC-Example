@@ -8,6 +8,7 @@ import { createRng } from "./rng.js";
 import { alert, createBot, updateBot } from "./bot.js";
 import { relativeBearing, separateCircles } from "./geometry.js";
 import { movePlayer } from "./player.js";
+import { updatePickups } from "./pickups.js";
 import { applyDamage, castShot, createWeapon, requestReload, tryFire, updateWeapon } from "./weapon.js";
 
 function freshState(seed, arena) {
@@ -90,6 +91,7 @@ export function step(match, controls, dt) {
   for (const e of events.slice(botEventsFrom)) {
     if (e.type === "shot" && e.by === "bot" && e.hit) hurtPlayer(match, events);
   }
+  updatePickups(match, dt, events);
 
   updateWeapon(player.weapon, dt, events);
   if (controls.reload) requestReload(player.weapon, events);
