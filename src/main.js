@@ -8,6 +8,11 @@ import { createView, webglAvailable } from "./render/scene.js";
 import { createEffects } from "./render/effects.js";
 import { createHud } from "./ui/hud.js";
 import { createSfx, soundForEvent } from "./audio/sfx.js";
+import { createFrameMonitor } from "./perf.js";
+
+// Turn shadows off if a typical window of frames is slower than the p95 budget (NFR-1).
+const P95_BUDGET_MS = 25;
+const WARM_UP_S = 5;
 
 function pose(match) {
   const { player, bot } = match;
@@ -55,6 +60,39 @@ function start() {
   let accumulator = 0;
   let last = performance.now();
 
+  // Performance: `?perf` in the URL shows a live readout for the AC-27 manual check.
+  const showPerf = new URLSearchParams(location.search).has("perf");
+  const perfPanel = document.getElementById("perf");
+  perfPanel.hidden = !showPerf;
+  const window60s = createFrameMonitor(3600); // about 60 s of frames, for the readout
+  const recent = createFrameMonitor(180); // about 3 s, for the shadow fallback
+  let playingTime = 0;
+  let shadowsOn = true;
+  let perfRefresh = 0;
+
+  function trackPerformance(frameMs, dt) {
+    if (match.phase !== "playing") return;
+    playingTime += dt;
+    if (playingTime < WARM_UP_S) return;
+    window60s.push(frameMs);
+    recent.push(frameMs);
+    const r = recent.stats();
+    if (shadowsOn && r.count >= 180 && r.p95Ms > P95_BUDGET_MS) {
+      shadowsOn = false;
+      view.setShadows(false);
+      console.info(`Shadows turned off to keep the game smooth (p95 frame time ${r.p95Ms.toFixed(1)} ms).`);
+    }
+    perfRefresh -= dt;
+    if (showPerf && perfRefresh <= 0) {
+      perfRefresh = 0.5;
+      const s = window60s.stats();
+      perfPanel.textContent =
+        `avg ${s.avgFps.toFixed(1)} fps  (last ${(s.count / Math.max(1, s.avgFps)).toFixed(0)} s)\n` +
+        `p95 ${s.p95Ms.toFixed(1)} ms   shadows ${shadowsOn ? "on" : "off"}\n` +
+        `${innerWidth}×${innerHeight} @${devicePixelRatio}x`;
+    }
+  }
+
   function dispatch(events) {
     for (const e of events) {
       view.onEvent(e);
@@ -82,8 +120,10 @@ function start() {
   }
 
   function frame(now) {
-    const dt = Math.min((now - last) / 1000, MAX_FRAME_TIME);
+    const frameMs = now - last;
+    const dt = Math.min(frameMs / 1000, MAX_FRAME_TIME);
     last = now;
+    trackPerformance(frameMs, dt);
     applyActions();
 
     if (match.phase === "playing") {
