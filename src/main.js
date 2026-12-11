@@ -7,6 +7,7 @@ import { consumeLatches, createInput, onKeyDown, onKeyUp, readControls, releaseA
 import { createView, webglAvailable } from "./render/scene.js";
 import { createEffects } from "./render/effects.js";
 import { createHud } from "./ui/hud.js";
+import { createFlashDirector } from "./ui/flash-limit.js";
 import { createSfx, soundForEvent } from "./audio/sfx.js";
 import { createFrameMonitor } from "./perf.js";
 
@@ -21,6 +22,8 @@ function pose(match) {
 
 function start() {
   const hud = createHud();
+  // One gate for every flashing effect, so the whole screen flashes at most 3 times a second (NFR-5).
+  const flashes = createFlashDirector();
   // Seed from the clock so every match in the browser plays differently;
   // tests use fixed seeds instead.
   const match = createMatch({ seed: Date.now() % 2147483647 });
@@ -95,9 +98,10 @@ function start() {
 
   function dispatch(events) {
     for (const e of events) {
-      view.onEvent(e, match.time);
+      const flash = flashes.decide(e, match.time);
+      view.onEvent(e, flash);
       effects.onEvent(e);
-      hud.onEvent(e, match.time);
+      hud.onEvent(e, flash);
       const sound = soundForEvent(e);
       if (sound) sfx.play(sound);
     }

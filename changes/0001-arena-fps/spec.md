@@ -4,7 +4,7 @@
 > **Status:** Approved <!-- Draft | In review | Approved | Superseded -->
 > **Intent:** [intent.md](intent.md) · **Tier:** 2
 > **Author:** Claude Code with Muhammad Arbab · **Approver:** Muhammad Arbab (product owner)
-> **Version:** 1.1 · **Updated:** 2026-12-11 (v1.1: D-6 and D-7 accepted at build review; see `record.md` Deviations)
+> **Version:** 1.2 · **Updated:** 2026-12-11 (v1.1: D-6 and D-7 accepted at build review; v1.2: D-8 and D-9 accepted during verification, AC-43 added; see `record.md` Deviations D-B9, D-B10)
 
 ## 1. Summary
 
@@ -37,7 +37,7 @@ The start screen, pause, ammo and reload, and health pickups **extend intent §5
 | FR-11 | A start screen shows the title and the controls. The match doesn't start (nothing moves or shoots) until the player starts it. | Must |
 | FR-12 | Esc or P toggles pause. The game also pauses automatically when the page loses focus or visibility. While paused, the simulation is frozen and the controls are shown. | Must |
 | FR-13 | During a match, the HUD shows the player's health, the bot's health, ammo (magazine count and a reload state), a crosshair, a short control hint and the mute state. | Must |
-| FR-14 | Combat feedback: a muzzle flash and tracer when anyone fires, a hit marker when the player hits the bot, a red vignette when the player is hurt, and a direction indicator pointing towards the bot when it hits the player. | Must |
+| FR-14 | Combat feedback (flashes rate-limited by NFR-5 and D-8): a muzzle flash and tracer when anyone fires, a hit marker when the player hits the bot, a red vignette when the player is hurt, and a direction indicator pointing towards the bot when it hits the player. | Must |
 | FR-15 | Health pickups sit at fixed places in the arena. Touching one restores health (capped at max) and hides it, and it reappears after a respawn delay. The player and the bot can both collect them. The bot heads for a visible pickup only when its health is low and it isn't currently engaging the player; otherwise it collects them only in passing. Someone already at full health doesn't use up a pickup (D-7). | Must |
 | FR-16 | Simple sound effects are generated in the browser (no audio files): shot, hit, hurt, pickup, reload, win and lose. M toggles mute. | Must |
 | FR-17 | While the game page has focus, arrow keys and Space don't scroll or otherwise affect the page. | Must |
@@ -51,7 +51,7 @@ The start screen, pause, ammo and reload, and health pickups **extend intent §5
 | NFR-2 | Compatibility | Works in current desktop Chrome, Edge and Firefox. Desktop only; mobile and touch aren't targets. |
 | NFR-3 | Responsiveness | The view and HUD fill the browser window and adapt when it's resized, with no distortion and no scrollbars. HUD text stays readable from 1280×720 to 2560×1440. |
 | NFR-4 | Usability | Controls are shown on the start screen, on the pause screen and in the HUD hint. A first-time player needs no outside instructions. |
-| NFR-5 | Accessibility | Fully keyboard-operable. HUD and overlay text sits on a solid or semi-opaque backing panel, with text contrast ≥ 4.5:1 against that panel. Health is shown as a number as well as a bar. Win/lose results are also announced in text that screen readers can read. No effect flashes more than 3 times per second. |
+| NFR-5 | Accessibility | Fully keyboard-operable. HUD and overlay text sits on a solid or semi-opaque backing panel, with text contrast ≥ 4.5:1 against that panel. Health is shown as a number as well as a bar. Win/lose results are also announced in text that screen readers can read. No effect flashes more than 3 times per second; this applies to all flashing effects together, as defined in D-8. |
 | NFR-6 | Setup | On a common developer machine, the game can be run with at most two documented commands. The plan names the prerequisites, and the README documents them. |
 | NFR-7 | Lightweight | No backend and no external network requests at runtime (no CDNs, fonts or analytics). The files served to the browser for the game total under 1 MB, excluding source maps. |
 | NFR-8 | Visual quality | The arena is visually engaging despite geometric shapes: a coherent colour palette, lighting with shading (and shadows where performance allows), and a bot that is clearly distinct from the scenery. |
@@ -106,6 +106,7 @@ Tests reference these IDs (for example a test named `AC-5: ...`). "Manual" means
 | AC-40 | A bot that makes no progress towards its patrol target for the stuck timeout | Simulated time passes | It picks a new patrol target | FR-8 |
 | AC-41 | Both the player and the bot overlap the same pickup in one step | The step is processed | Only the player receives it (D-3) | FR-15 |
 | AC-42 | A patrolling bot facing away from the player, with clear line of sight between them | The player shoots and hits it | The bot switches to searching the shooter's position and turns towards them. It fires only after it has detected the player and its reaction delay has passed (D-6) | FR-8, FR-9 |
+| AC-43 | A running match with the player firing at the maximum rate while the bot fights back, including after a restart | The game events of the real simulation are passed to the flash gate | Muzzle flashes, the bot's hit flash, the hit marker and the hurt vignette, taken together, flash at most 3 times in any one second. Effects in the same instant count as one flash. Tracers, sparks, recoil and sounds still show on every shot. Feedback returns immediately after a restart (D-8; logic test + Manual M-3) | FR-14, NFR-5 |
 
 ## 6. Out of scope
 
@@ -154,6 +155,8 @@ New product, no existing behaviour. This change establishes the first stack (cho
 | D-4 | Performance is measured by average fps plus the 95th-percentile frame time, not by the single worst frame (NFR-1, AC-27). | Product owner refinement at G2 | 2026-12-11 |
 | D-6 | When the bot is shot while not chasing, it turns and searches towards the shooter (build deviation D-B4). | Accepted by the product owner after the build | 2026-12-11 |
 | D-7 | A pickup isn't used up by someone at full health (build deviation D-B5). | Accepted by the product owner after the build | 2026-12-11 |
+| D-8 | **Flashes (NFR-5, FR-14, finding IR2-2):** the flashing effects are the muzzle flashes (player and bot, including the muzzle light), the bot's white hit flash, the hit marker and the hurt vignette. Together they flash at most 3 times per second; effects in the same instant count as one flash. Tracers, sparks, recoil and sounds are not flashes and show on every shot, so every shot still has feedback. | Accepted by the product owner during verification, with the instruction that the combined effects must respect the accessibility requirement | 2026-12-11 |
+| D-9 | **Cover height (finding BV-1, build deviation D-B9):** every cover block is taller than the bot and the eye height (≥ 2.2 m), so the bot is never visible over cover that blocks shots. | Accepted by the product owner during verification, subject to their playtest | 2026-12-11 |
 | D-5 | No further expansion of functional scope. Favour an enjoyable, visually engaging, smooth game without unnecessary engineering complexity. | Product owner direction at G2 | 2026-12-11 |
 
 ## 11. Independent spec review (Tier 2; optional for Tier 1)

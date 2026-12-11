@@ -1,9 +1,9 @@
 # Verification — 0001 Neon Arena (3D arena shooter)
 
 > **Stage:** Test · **Gate:** G4 Verification accepted
-> **Status:** Findings open (proposed dispositions await the product owner at G4)
+> **Status:** Findings dispositioned (2026-12-11); G4 open pending the product owner's playtest and acceptance decision
 > **Reviewed revision:** `c88b3ab` (first pass) → `7bdb397` (re-verification 1) → `0ada93b` (final re-verification)
-> **Spec:** [spec.md](spec.md) v1.1 · **Plan:** [plan.md](plan.md) v1.1 · **Manual checks:** [manual-checks.md](manual-checks.md)
+> **Spec:** [spec.md](spec.md) v1.2 · **Plan:** [plan.md](plan.md) v1.2 · **Manual checks:** [manual-checks.md](manual-checks.md)
 
 Every finding carries an **evidence type**:
 
@@ -115,6 +115,7 @@ Resolved: IR-1, IR-3 to IR-8, BV-1 (code and tests); IR-9 to IR-11 mostly. IR-2 
 | AC-33 to AC-37 | `smoke`, `static`, `bot`, `movement`, `input` tests | Executed | Pass |
 | AC-38 | M-11 | Executed (headless Chrome `--disable-webgl`, verifier) + Manual check needed | Message shown headless; headed check not recorded |
 | AC-39 to AC-42 | `sfx`, `bot`, `pickups` tests | Executed | Pass |
+| AC-43 (spec v1.2, added after the final verifier run) | `flash-limit.test.js` "AC-43" ×4 + M-3 | Executed by Claude (builder, not independent) + Manual check needed | Logic Pass (48/48 tests, run-checks 4/4); visual not verified |
 
 **Verifier findings**
 
@@ -177,7 +178,7 @@ None recorded yet. The scripts are in [manual-checks.md](manual-checks.md).
 
 ## C. Disposition and remediation
 
-The human decides the disposition of each finding. Claude proposes. Rows marked **Fixed** were remediated under the product owner's instruction of 2026-12-11 to "resolve confirmed defects and rerun the affected tests"; the product owner still confirms them at G4.
+The human decides the disposition of each finding. Claude proposes. The product owner accepted the verification results and decided the open dispositions on 2026-12-11 (rows marked "Product owner 2026-12-11"). Rows marked **Fixed** were remediated under the product owner's instruction of 2026-12-11 to "resolve confirmed defects and rerun the affected tests"; the product owner still confirms them at G4.
 
 | Finding | Disposition | Decided by | Fix commit | Re-verified (Executed?) |
 |---|---|---|---|---|
@@ -199,12 +200,26 @@ The human decides the disposition of each finding. Claude proposes. Rows marked 
 | IR2-3 | Fix (manual M-3 extended) | Product owner instruction | `0ada93b` | n/a |
 | IR2-4, IR2-5 | Fix (docs) | Product owner instruction | `0ada93b`, `05acdf7` | Inspection |
 | VF2-3 | Fix | Product owner instruction | `05acdf7` | Inspection |
-| **IR2-2** | **Proposed: Accept**, recorded as spec decision: "flash" in NFR-5 means muzzle flashes, bot hit flash, hit marker and vignette (each ≤ 3/s); tracers and sparks show every shot | **Product owner at G4** | — | — |
-| VF-1, VF-4, VF3-2 | Open: closed by the manual checks M-1 to M-11 | **Product owner at G4** | — | — |
-| VF-5 | Proposed: Accept risk if the product owner runs M-8 in Firefox, else defer | **Product owner at G4** | — | — |
-| VF-6, VF-10, VF2-1, VF3-3, IR2-6 | Proposed: Accept risk (minor, no user impact) | **Product owner at G4** | — | — |
-| VF3-1 | Proposed: Defer to backlog | **Product owner at G4** | — | — |
-| BV-2 | Proposed: Reject (not a defect; automation overlay) | **Product owner at G4** | — | — |
+| IR2-2 | Fix: proposed limits applied **and** combined across effects — one shared flash gate, all flashing effects together ≤ 3 per second (spec D-8, AC-43, D-B10) | Product owner 2026-12-11 | see `record.md` D-B10 | Executed by Claude (AC-43 tests red → green; gate-removal mutant fails 3 tests); independent re-check not run |
+| VF-1 | Open: closed only by the manual checks M-1 to M-11 | Product owner playtest pending | — | — |
+| VF-4, VF3-2 | Defer to backlog (TD-2 in `known-issues.md`); manual checks still apply | Product owner 2026-12-11 | — | — |
+| VF-5 | Defer to backlog: Firefox verification outstanding (KI-1). AC-28 stays **not verified** | Product owner 2026-12-11 | — | — |
+| VF-6, VF-10, VF2-1, VF3-3, IR2-6 | Accept risk, on condition that none materially affects gameplay, accessibility or workshop readiness (assessment below) | Product owner 2026-12-11 | — | — |
+| VF3-1 | Defer to backlog (TD-1 in `known-issues.md`) | Product owner 2026-12-11 | — | — |
+| BV-2 | Reject: not a defect (automation overlay; computed cursor is none) | Product owner 2026-12-11 | — | — |
+| BV-1 / D-B9 | Taller cover accepted (spec D-9), subject to the playtest | Product owner 2026-12-11 | `c426554` | Yes |
+
+**Assessment of the five accepted Nits against the product owner's condition** (Claude's assessment; Inspection unless stated):
+
+| Nit | Gameplay | Accessibility | Workshop readiness | Material? |
+|---|---|---|---|---|
+| VF-6 AC-17 not sensitive to bot strafe and reaction delay | None: test-quality gap only; the game behaviour is unchanged | None | None | No |
+| VF-10 Edge "GPU stall ReadPixels" notices | Seen only in headless Edge with software rendering (Executed by the verifier); no gameplay effect observed | None | Could appear in a DevTools console; harmless. Headed Edge (M-8) not yet checked | No, pending M-8 |
+| VF2-1 `input.js` doesn't know about pause | None: key release always clears the key, which is the safe behaviour | None | None | No |
+| VF3-3 first flash of a new match can wait up to 0.33 s | Barely noticeable; tracer, recoil and sound still show at once | Positive: it keeps the 3-per-second limit | None | No |
+| IR2-6 camera bob not interpolated between frames | Bob amplitude 3.5 cm; may be faintly visible on 120 Hz+ displays | None | None | No, to confirm in the playtest |
+
+**Effect of D-8 to note for the playtest:** because all flashes now share one gate, some muzzle flashes and hit markers are skipped while the player is also being hit (the hurt vignette takes a flash slot). Tracers, sparks, recoil, sound and the health bars still show every shot. Executed by Claude: AC-43 tests over seeds 1–5 of real duels. Whether the feedback still feels sufficient is for the playtest (M-3, M-10).
 
 ## D. Residual risk and outstanding verification
 
@@ -212,7 +227,8 @@ The human decides the disposition of each finding. Claude proposes. Rows marked 
 - **Browser compatibility (AC-28): not verified.** Chrome headed partly exercised by automation; Edge only headless start screen; Firefox not installed.
 - **Audible sound (AC-23), resize (AC-26), fresh-clone start (AC-1), headed WebGL fallback (AC-38): not verified.**
 - **Gameplay experience (AC-31):** automated balance passes (win rate ~90%, mean health on a win ~39), but the product owner's playtest is the final judgement. The taller cover (D-B9) changes sightlines slightly.
-- **Rendering-only fixes** (IR-1 bot muzzle flash, IR-7 bob, the limiter wiring) are verified by inspection and tests of their logic, not yet seen by a human.
+- **Shared flash gate (D-B10)** was tested and mutation-checked by Claude, the builder; it has **not** been re-checked by the independent verifier.
+- **Rendering-only fixes** (IR-1 bot muzzle flash, IR-7 bob, the flash-gate wiring) are verified by inspection and tests of their logic, not yet seen by a human.
 
 ---
 

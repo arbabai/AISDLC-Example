@@ -2,7 +2,7 @@
 
 > **Stage:** Build (planning) · **Gate:** G3 Plan approved
 > **Status:** Approved <!-- Draft | Approved | Superseded -->
-> **Spec:** [spec.md](spec.md) (version 1.1) · **Tier:** 2 · **Plan version:** 1.1 (v1.1: traceability updated after the build and verification; see `record.md` Deviations D-B7, D-B8)
+> **Spec:** [spec.md](spec.md) (version 1.2) · **Tier:** 2 · **Plan version:** 1.2 (v1.1: traceability updated after the build and verification; v1.2: AC-43 and the shared flash gate, spec v1.2; see `record.md` Deviations D-B7, D-B8, D-B10)
 > **Author:** Claude Code (plan mode) · **Approver:** Muhammad Arbab (tech lead / architect role for this workshop)
 > **Updated:** 2026-12-11
 
@@ -157,6 +157,7 @@ Starting values for the tuning constants (D-1). Step 7 tunes them until AC-16 an
 | AC-40 | `bot.test.js` "AC-40: stuck bot picks new target" | Automated |
 | AC-41 | `pickups.test.js` "AC-41: player wins a simultaneous pickup" | Automated |
 | AC-42 | `bot.test.js` "AC-42: a bot shot from behind turns and searches, and holds fire until it detects the player and reacts" (added with spec v1.1) | Automated |
+| AC-43 | `flash-limit.test.js` "AC-43: …" (four tests, real `step()` events through the shared flash gate, including a restart) + M-3 visual | Automated + Manual |
 
 **Quality checks to register** in `scripts/quality-checks.json` (they run in the Stop hook and in CI):
 

@@ -10,6 +10,6 @@ Application source for **Neon Arena** (change `0001`). The stack is plain JavaSc
 | `input.js` | Keyboard mapping and latches |
 | `render/` | Three.js scene and shot effects; they only read the game state |
 | `ui/hud.js` | HUD values and overlays |
-| `ui/flash-limit.js` | Limits flashing effects to 3 per second (NFR-5) |
+| `ui/flash-limit.js` | One shared gate so all flashing effects together flash at most 3 times per second (NFR-5, AC-43) |
 | `audio/sfx.js` | Sound effects synthesised with Web Audio (no audio files) |
 | `perf.js` | Frame-time statistics for the `?perf` readout and the shadow fallback |

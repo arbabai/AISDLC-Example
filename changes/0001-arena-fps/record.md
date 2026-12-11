@@ -8,7 +8,7 @@
 | Field | Value |
 |---|---|
 | Current stage | Verify |
-| Next action | Human: G4 decision (playtest, manual checks, decisions on D-B9 and FR-14/NFR-5) |
+| Next action | Product owner: playtest and manual checks, then gameplay feedback and the G4 decision |
 | Waiting on | Product owner (G4) |
 | Branch | workshop-delivery |
 | Last updated | 2026-12-11 |
@@ -42,6 +42,12 @@
 | 2026-12-11 | Tag `checkpoint-build` approved and created on 32bc3c3 | Workshop checkpoint | Muhammad Arbab |
 | 2026-12-11 | Build deviations D-B4 (bot alerted when shot) and D-B5 (pickup not used at full health) accepted. Spec bumped to v1.1: FR-8, FR-15 and AC-22 updated; AC-42 added; spec §10 D-6 and D-7 | Traceability for the accepted behaviour | Muhammad Arbab (product owner) |
 | 2026-12-11 | Correction to the step 7 tuning row: the arena is 36 × 36 m, not the plan's 40 × 40 m start value (kept smaller for faster encounters). An earlier edit put this into the step 7 row itself; it was moved here to keep the log append-only (finding IR2-4) | Reviewer findings IR-9 and IR2-4 | Claude (record correction) |
+| 2026-12-11 | Independent verification results accepted (G4 itself still open, pending the playtest) | Product owner review of verification.md | Muhammad Arbab (product owner) |
+| 2026-12-11 | IR2-2: proposed flash limits applied, and the combined visual effects must respect the accessibility requirement → spec D-8, AC-43, shared flash gate (D-B10) | Accessibility (NFR-5) | Muhammad Arbab (product owner) |
+| 2026-12-11 | D-B9 taller cover acceptable, subject to the playtest → spec D-9 | BV-1 fix | Muhammad Arbab (product owner) |
+| 2026-12-11 | Defer Firefox verification (KI-1) and TD-1, TD-2; record as known outstanding items | Not available on the build machine / low impact | Muhammad Arbab (product owner) |
+| 2026-12-11 | Accept the five Nits (VF-6, VF-10, VF2-1, VF3-3, IR2-6), provided none materially affects gameplay, accessibility or workshop readiness (assessed in verification.md §C) | Minor | Muhammad Arbab (product owner) |
+| 2026-12-11 | Reject BV-2 as a defect (the arrow is the automation overlay; computed cursor is none) | Not a defect | Muhammad Arbab (product owner) |
 
 ## Implementation log
 
@@ -63,6 +69,7 @@
 | 2026-12-11 | Verify remediation | Tests first for BV-1 (arena heights), IR-8 (push into cover) and IR-2 (flash limiter): red, then green. Strengthened tests for VF-2, VF-3/IR-4, IR-5, IR-6 and VF-7 (green against the existing code; they close mutation gaps A and T). IR-3 checked from a path with spaces: old script exit 1 'dist/ not found', new script exit 0. BV-2 checked in Chrome: computed cursor is 'none' on body and on the canvas under the crosshair (the arrow in screenshots is the automation overlay). Visual check of the taller cover (Claude, not independent). Stale Vitest cache from the verifier's mutation run cleared (VF-9) | run-checks: 4/4 PASS; vitest 13 files / 43 tests PASS | c426554, 1ef1dcd, df11601 |
 | 2026-12-11 | Verify remediation 2 | IR2-1 (flash limiters not reset by a restart): red test 'FR-14: after a restart…', then fix in flash-limit.js (a clock going backwards starts afresh), green. VF2-3: bot model height derived from BOT.height. IR2-3: manual check M-3 extended (held fire, bot muzzle, after restart). IR2-4: the step 7 row restored and the correction added as a new row; status updated. IR2-5: src/README lists flash-limit.js. VF2-2: plan rows for AC-6, AC-7, AC-20 | run-checks: 4/4 PASS; vitest 13 files / 44 tests PASS | 05acdf7 |
 | 2026-12-11 | Verification recorded | verification.md written: reviewer A1 (c88b3ab), A2 (7bdb397); verifier at c88b3ab, 7bdb397, 0ada93b; browser verification (c88b3ab); manual checks not yet run; proposed dispositions for the product owner. Proposed deferrals added to known-issues.md as pending G4 | Final verifier at 0ada93b: run-checks 4/4 PASS, 44/44 tests PASS, bundle 565.1 KiB | d3373cc |
+| 2026-12-11 | Product owner decisions on verification (D-B10) | AC-43 tests written first and seen failing for the right reason (createFlashDirector missing: 4 failed), then the shared flash gate implemented and wired into scene and HUD: green. Claude's own mutation check (gate removed): 3 AC-43 tests fail; restored. Spec v1.2 (D-8, D-9, AC-43), plan v1.2, M-3 updated, known issues deferred, verification.md §C dispositions recorded | run-checks: 4/4 PASS; vitest 13 files / 48 tests PASS | see the next commit |
 
 ## Deviations from the approved spec or plan
 
@@ -77,7 +84,8 @@ None to the approved spec's scope. These implementation details differ from or g
 | D-B5 | A pickup is not used up by someone at full health | AC-22 only requires health to stay at 100; leaving the pickup available is the common convention | **Accepted** by the product owner on 2026-12-11. Spec v1.1 (FR-15, AC-22, D-7) |
 | D-B7 | Spec v1.0 → v1.1 after the build: FR-8, FR-15 and AC-22 reworded; AC-42 added (test in `tests/bot.test.js`; a mutation check, with the `alert` call removed, makes it fail); plan §5 traceability row added | Product owner accepted D-B4 and D-B5 | Agreed by Muhammad Arbab, 2026-12-11 |
 | D-B8 | Added `src/README.md`, `tests/README.md` (docs) and, during verification, `src/ui/flash-limit.js` with `tests/flash-limit.test.js` (NFR-5 fix for IR-2). Plan bumped to v1.1 to list them, point at spec v1.1 and correct the AC-25/AC-35 test locations (VF-8) | Reviewer findings IR-10, IR-11; verifier VF-8 | No scope change |
-| D-B9 | Verification fix BV-1: all cover blocks raised to ≥ 2.2 m (the two low walls were 1.4 m and the corner blocks 2 m, below the 2 m bot). Cover now hides what it blocks. The low walls no longer allow looking over them; balance tests unaffected (open arena) | Browser verifier BV-1 | Gameplay: sightlines in the arena change slightly. Product owner to judge in the playtest |
+| D-B10 | Shared flash gate (`createFlashDirector`): one gate for all flashing effects so the screen as a whole flashes at most 3 times per second, replacing the per-effect limiters. Spec bumped to v1.2 (D-8 flashes, D-9 cover height, new AC-43) and plan to v1.2 | Product owner decision on IR2-2, 2026-12-11 | Accepted (spec D-8). Some muzzle flashes and hit markers are skipped while the player is being hit; tracers, sparks, recoil, sound and health bars still show every shot. Playtest to confirm feedback feels sufficient |
+| D-B9 | Verification fix BV-1: all cover blocks raised to ≥ 2.2 m (the two low walls were 1.4 m and the corner blocks 2 m, below the 2 m bot). Cover now hides what it blocks. The low walls no longer allow looking over them; balance tests unaffected (open arena) | Browser verifier BV-1 | Gameplay: sightlines in the arena change slightly. Accepted by the product owner 2026-12-11 (spec D-9), subject to the playtest |
 | D-B6 | Vite `chunkSizeWarningLimit: 800` and dev port 5173 | Silences a warning for the expected single Three.js bundle. AC-29's 1 MB check remains the binding budget | None |
 
 ## Continuation note

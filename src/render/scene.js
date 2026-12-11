@@ -30,7 +30,6 @@ import {
 } from "three";
 import { BOT, EYE_HEIGHT } from "../game/constants.js";
 import { normalizeAngle } from "../game/geometry.js";
-import { createFlashLimiter } from "../ui/flash-limit.js";
 
 const COLORS = {
   background: 0x070b18,
@@ -257,13 +256,7 @@ export function createView(container, arena) {
   let muzzle = 0;
   let recoil = 0;
   let bobPhase = 0;
-  // Flashing effects are limited to 3 per second each (NFR-5); recoil and tracers still
-  // show every shot, so feedback stays continuous without strobing.
-  const limit = {
-    muzzle: createFlashLimiter(),
-    botMuzzle: createFlashLimiter(),
-    botHit: createFlashLimiter(),
-  };
+
 
   function resize() {
     const w = container.clientWidth || window.innerWidth;
@@ -280,15 +273,18 @@ export function createView(container, arena) {
     scene,
     camera,
 
-    /** React to simulation events with visual feedback (FR-14). `time` is the match time in seconds. */
-    onEvent(e, time) {
+    /**
+     * React to simulation events with visual feedback (FR-14). `flash` says whether the shared
+     * flash gate allows this event's flash (NFR-5, AC-43); recoil shows on every shot.
+     */
+    onEvent(e, flash) {
       if (e.type === "shot" && e.by === "player") {
         recoil = 1;
-        if (limit.muzzle.allow(time)) muzzle = 0.06;
+        if (flash) muzzle = 0.06;
       } else if (e.type === "shot" && e.by === "bot") {
-        if (limit.botMuzzle.allow(time)) botMuzzle = 0.07;
+        if (flash) botMuzzle = 0.07;
       } else if (e.type === "hit" && e.target === "bot") {
-        if (limit.botHit.allow(time)) botFlash = 0.12;
+        if (flash) botFlash = 0.12;
       }
     },
 
