@@ -26,6 +26,8 @@ export const WEAPON = {
 
 export const BOT = {
   radius: 0.6,
+  /** Drawn height of the bot. Cover must be taller, because cover blocks shots in full (AC-32). */
+  height: 2.0,
   /** Shots use a slightly larger target than the body, which keeps keyboard-only aiming fair. */
   hitRadius: 0.8,
   moveSpeed: 4,

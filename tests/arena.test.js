@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { EYE_HEIGHT, PLAYER } from "../src/game/constants.js";
+import { BOT, EYE_HEIGHT, PLAYER } from "../src/game/constants.js";
 import { createArena } from "../src/game/arena.js";
 import { hasLineOfSight, pointInBox } from "../src/game/geometry.js";
 
@@ -26,6 +26,13 @@ describe("arena layout", () => {
     for (const b of cover) {
       const cz = (b.minZ + b.maxZ) / 2;
       expect(hasLineOfSight({ x: b.minX - 0.5, z: cz }, { x: b.maxX + 0.5, z: cz }, arena.boxes)).toBe(false);
+    }
+
+    // Every box blocks shots and sight in full (2D rules), so each must also be drawn taller than
+    // the bot and the eye: otherwise the bot would be visible over cover it cannot be shot through.
+    for (const b of arena.boxes) {
+      expect(b.height).toBeGreaterThan(BOT.height);
+      expect(b.height).toBeGreaterThan(EYE_HEIGHT);
     }
 
     // Spawns are inside the arena, not inside cover, and cannot see each other.

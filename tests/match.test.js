@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PLAYER, WEAPON, SIM_DT } from "../src/game/constants.js";
+import { PICKUP, PLAYER, WEAPON, SIM_DT } from "../src/game/constants.js";
 import { createMatch, handleAction, pause, step } from "../src/game/match.js";
 import { yawTowards } from "../src/game/geometry.js";
 
@@ -81,7 +81,8 @@ describe("match flow", () => {
     m.bot.health = WEAPON.damage;
     m.player.health = 40;
     m.player.weapon.ammo = 2;
-    for (const p of m.pickups) p.active = false;
+    // Taken and far from respawning, so only the restart itself can bring them back.
+    for (const p of m.pickups) Object.assign(p, { active: false, timer: PICKUP.respawn });
     step(m, { ...IDLE, fire: true }, SIM_DT);
     expect(m.phase).toBe("won");
     handleAction(m, "confirm");
@@ -114,5 +115,18 @@ describe("match flow", () => {
     pause(fresh);
     handleAction(fresh, "pause");
     expect(fresh.phase).toBe("start");
+  });
+});
+
+describe("collision edge cases", () => {
+  it("AC-6: being pushed by the bot never leaves the player inside cover", () => {
+    const m = started();
+    // Player pressed against the south face of the central pillar, bot overlapping from the south.
+    Object.assign(m.player, { x: 0, z: 2 + PLAYER.radius, yaw: 0 });
+    Object.assign(m.bot, { x: 0, z: 2 + PLAYER.radius + 0.4, yaw: 0 });
+    for (let i = 0; i < 30; i++) {
+      step(m, { ...IDLE, forward: 1 }, SIM_DT);
+      expect(m.player.z).toBeGreaterThanOrEqual(2 + PLAYER.radius - 1e-6);
+    }
   });
 });

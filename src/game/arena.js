@@ -31,14 +31,16 @@ export function createArena({ withCover = true, withPickups = true } = {}) {
   const cover = withCover
     ? [
         box(0, 0, 4, 4, "cover", 3), // central pillar: hides the spawns from each other
-        box(-8, -8, 3, 3, "cover", 2),
-        box(8, -8, 3, 3, "cover", 2),
-        box(-8, 8, 3, 3, "cover", 2),
-        box(8, 8, 3, 3, "cover", 2),
+        box(-8, -8, 3, 3, "cover", 2.4),
+        box(8, -8, 3, 3, "cover", 2.4),
+        box(-8, 8, 3, 3, "cover", 2.4),
+        box(8, 8, 3, 3, "cover", 2.4),
         box(-12, 0, 1.5, 6, "cover", 2.5),
         box(12, 0, 1.5, 6, "cover", 2.5),
-        box(0, -9, 6, 1.5, "cover", 1.4),
-        box(0, 9, 6, 1.5, "cover", 1.4),
+        // Every block is taller than the bot: shots and sight are blocked in full (2D rules),
+        // so low walls would show a bot that cannot be hit (verification finding BV-1).
+        box(0, -9, 6, 1.5, "cover", 2.2),
+        box(0, 9, 6, 1.5, "cover", 2.2),
       ]
     : [];
   return {

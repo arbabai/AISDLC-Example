@@ -6,7 +6,7 @@ import { BOT, HURT_FLASH_MIN_INTERVAL, PLAYER, WEAPON } from "./constants.js";
 import { createArena } from "./arena.js";
 import { createRng } from "./rng.js";
 import { alert, createBot, updateBot } from "./bot.js";
-import { relativeBearing, separateCircles } from "./geometry.js";
+import { relativeBearing, resolveBoxes, separateCircles } from "./geometry.js";
 import { movePlayer } from "./player.js";
 import { updatePickups } from "./pickups.js";
 import { applyDamage, castShot, createWeapon, requestReload, tryFire, updateWeapon } from "./weapon.js";
@@ -84,10 +84,12 @@ export function step(match, controls, dt) {
 
   movePlayer(player, controls, dt, arena);
   separateCircles(player, PLAYER.radius, bot, BOT.radius);
+  resolveBoxes(player, PLAYER.radius, arena.boxes); // a push from the bot must not end inside cover
 
   const botEventsFrom = events.length;
   updateBot(match, dt, events);
   separateCircles(bot, BOT.radius, player, PLAYER.radius);
+  resolveBoxes(bot, BOT.radius, arena.boxes);
   for (const e of events.slice(botEventsFrom)) {
     if (e.type === "shot" && e.by === "bot" && e.hit) hurtPlayer(match, events);
   }

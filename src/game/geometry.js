@@ -80,6 +80,13 @@ export function moveCircle(entity, dx, dz, radius, boxes) {
   }
 }
 
+/** Pushes a circle out of every box it overlaps. Mutates `entity`. */
+export function resolveBoxes(entity, radius, boxes) {
+  for (let pass = 0; pass < 2; pass++) {
+    for (const box of boxes) pushCircleOutOfBox(entity, radius, box);
+  }
+}
+
 /** Pushes circle `a` out of circle `b` (b does not move). Mutates `a`. */
 export function separateCircles(a, ra, b, rb) {
   const dx = a.x - b.x;
