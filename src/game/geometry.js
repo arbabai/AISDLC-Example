@@ -80,6 +80,21 @@ export function moveCircle(entity, dx, dz, radius, boxes) {
   }
 }
 
+/** Pushes circle `a` out of circle `b` (b does not move). Mutates `a`. */
+export function separateCircles(a, ra, b, rb) {
+  const dx = a.x - b.x;
+  const dz = a.z - b.z;
+  const d = Math.hypot(dx, dz);
+  const min = ra + rb;
+  if (d >= min) return;
+  if (d < EPS) {
+    a.x = b.x + min; // exactly on top of each other: pick a side
+    return;
+  }
+  a.x = b.x + (dx / d) * min;
+  a.z = b.z + (dz / d) * min;
+}
+
 /** Distance along a unit ray to an axis-aligned box, or Infinity. Slab method. */
 export function rayBox(origin, dir, box) {
   let tMin = 0;

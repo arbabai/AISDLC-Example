@@ -2,10 +2,11 @@
 // game time (fixed timestep, ADR-0002); it returns the events of that step
 // (shot, hit, hurt, pickup, reload, reloaded, win, lose) for the renderer, HUD and audio.
 
-import { BOT, PLAYER, WEAPON } from "./constants.js";
+import { BOT, HURT_FLASH_MIN_INTERVAL, PLAYER, WEAPON } from "./constants.js";
 import { createArena } from "./arena.js";
 import { createRng } from "./rng.js";
-import { createBot, updateBot } from "./bot.js";
+import { alert, createBot, updateBot } from "./bot.js";
+import { relativeBearing, separateCircles } from "./geometry.js";
 import { movePlayer } from "./player.js";
 import { applyDamage, castShot, createWeapon, requestReload, tryFire, updateWeapon } from "./weapon.js";
 
@@ -60,6 +61,15 @@ export function handleAction(match, action) {
   }
 }
 
+/** Applies a bot hit to the player, with a rate-limited vignette flash (NFR-5, AC-25). */
+function hurtPlayer(match, events) {
+  const { player, bot } = match;
+  applyDamage(player, BOT.damage);
+  const flash = match.time - player.lastFlashTime >= HURT_FLASH_MIN_INTERVAL - 1e-9;
+  if (flash) player.lastFlashTime = match.time;
+  events.push({ type: "hurt", amount: BOT.damage, bearing: relativeBearing(player, player.yaw, bot), flash });
+}
+
 /**
  * Advances a running match by `dt` seconds. `controls` is
  * { forward: -1|0|1, turn: -1|0|1, fire: boolean, reload: boolean }.
@@ -72,7 +82,14 @@ export function step(match, controls, dt) {
   match.time += dt;
 
   movePlayer(player, controls, dt, arena);
+  separateCircles(player, PLAYER.radius, bot, BOT.radius);
+
+  const botEventsFrom = events.length;
   updateBot(match, dt, events);
+  separateCircles(bot, BOT.radius, player, PLAYER.radius);
+  for (const e of events.slice(botEventsFrom)) {
+    if (e.type === "shot" && e.by === "bot" && e.hit) hurtPlayer(match, events);
+  }
 
   updateWeapon(player.weapon, dt, events);
   if (controls.reload) requestReload(player.weapon, events);
@@ -81,6 +98,7 @@ export function step(match, controls, dt) {
     events.push({ type: "shot", by: "player", from: { x: player.x, z: player.z }, to: shot.end, hit: shot.hit });
     if (shot.hit) {
       applyDamage(bot, WEAPON.damage);
+      alert(bot, player);
       events.push({ type: "hit", target: "bot" });
     }
   }
