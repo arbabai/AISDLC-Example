@@ -7,9 +7,9 @@
 
 | Field | Value |
 |---|---|
-| Current stage | Plan |
-| Next action | Draft plan.md, then human approves it (G3) |
-| Waiting on | Nothing (plan in progress) |
+| Current stage | Build (waiting for the human to start it) |
+| Next action | Human runs `/sdlc-build 0001` |
+| Waiting on | Human to start the build |
 | Branch | workshop-delivery |
 | Last updated | 2026-12-11 |
 
@@ -19,7 +19,7 @@
 |---|---|---|---|---|
 | G1 Intent accepted | Accepted, Tier 2 | Muhammad Arbab (product owner) | 2026-12-11 | `docs(0001): accept intent` |
 | G2 Spec approved | Approved v1.0 (with performance-measure refinement) | Muhammad Arbab (product owner) | 2026-12-11 | `docs(0001): approve specification` |
-| G3 Plan approved | | | | |
+| G3 Plan approved | Approved (with refinements) | Muhammad Arbab (tech lead / product owner) | 2026-12-11 | `docs(0001): approve implementation plan` |
 | G4 Verification accepted | | | | |
 | G5 Release approved | | | | |
 
@@ -36,6 +36,8 @@
 | 2026-12-11 | Spec v0.2 reviewed by independent-reviewer (2 Must, 14 Should, 6 Nit); all resolved in v0.3 | Tier 2 spec review | Claude (resolutions pending G2) |
 | 2026-12-11 | Spec approved as v1.0. Q-4, Q-5 and D-1 to D-3 approved. NFR-1 and AC-27 changed to a p95 frame-time measure (D-4). No further scope expansion (D-5) | G2 | Muhammad Arbab (product owner) |
 | 2026-12-11 | Tag `checkpoint-spec` approved | Workshop checkpoint | Muhammad Arbab |
+| 2026-12-11 | Plan approved. ADR-0001 and ADR-0002 Accepted. Harness changes approved (quality-checks.json, CI npm ci, CLAUDE.md commands). Refinements: npm ci as the install command; balance simulations use the real game logic; focus on visuals, smoothness and controls for a live demo; verification.md separates evidence types; no scope or dependency growth | G3 | Muhammad Arbab |
+| 2026-12-11 | Tag `checkpoint-plan` approved | Workshop checkpoint | Muhammad Arbab |
 
 ## Implementation log
 
@@ -49,7 +51,7 @@ None.
 
 ## Continuation note
 
-G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. G2 approved v1.0 and tagged `checkpoint-spec`. Next: /sdlc-plan 0001, which stops at G3.
+G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. G2 approved v1.0 and tagged `checkpoint-spec`. G3 approved and tagged `checkpoint-plan`. ADRs Accepted. Next: the human runs /sdlc-build 0001 (plan steps 1–11).
 
 ## Release notes
 
