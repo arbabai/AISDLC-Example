@@ -28,7 +28,7 @@ import {
   TorusGeometry,
   WebGLRenderer,
 } from "three";
-import { EYE_HEIGHT } from "../game/constants.js";
+import { BOT, EYE_HEIGHT } from "../game/constants.js";
 import { normalizeAngle } from "../game/geometry.js";
 import { createFlashLimiter } from "../ui/flash-limit.js";
 
@@ -112,8 +112,12 @@ function buildBot() {
     roughness: 0.35,
     metalness: 0.4,
   });
-  const body = new Mesh(new CapsuleGeometry(0.5, 0.9, 6, 16), bodyMaterial);
-  body.position.y = 1.0;
+  // Sized from BOT.height so the drawn bot is never taller than the cover test assumes (AC-32):
+  // 0.05 m clearance below, 0.05 m of hover bob above, capsule radius 0.5 m.
+  const BODY_RADIUS = 0.5;
+  const BODY_LENGTH = BOT.height - 2 * BODY_RADIUS - 0.1;
+  const body = new Mesh(new CapsuleGeometry(BODY_RADIUS, BODY_LENGTH, 6, 16), bodyMaterial);
+  body.position.y = 0.05 + BODY_RADIUS + BODY_LENGTH / 2;
   body.castShadow = true;
   group.add(body);
 
@@ -316,7 +320,7 @@ export function createView(container, arena) {
       bot.group.rotation.y = lerpAngle(prev.byaw, b.yaw, alpha);
       const defeated = match.phase === "won";
       bot.group.rotation.z = defeated ? Math.min(Math.PI / 2, (bot.group.rotation.z || 0) + dt * 4) : 0;
-      bot.body.position.y = 1.0 + (defeated ? 0 : Math.sin(time * 3) * 0.05);
+      bot.body.position.y = 0.05 + 0.5 + (BOT.height - 1.1) / 2 + (defeated ? 0 : Math.sin(time * 3) * 0.05);
       bot.ring.rotation.z = time * 2;
       botFlash = Math.max(0, botFlash - dt);
       bot.bodyMaterial.emissive.setHex(botFlash > 0 ? 0xffffff : 0x5a1d00);

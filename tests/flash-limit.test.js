@@ -21,3 +21,13 @@ describe("flash rate limit for visual effects (NFR-5)", () => {
     expect(limiter.allow(10.5)).toBe(true);
   });
 });
+
+describe("flash limiter across a restart (finding IR2-1)", () => {
+  it("FR-14: after a restart resets match time to 0, the first flash is allowed straight away", () => {
+    const limiter = createFlashLimiter();
+    expect(limiter.allow(90)).toBe(true); // last flash of a long first match
+    expect(limiter.allow(0)).toBe(true); // first shot of the next match: time went back to 0
+    expect(limiter.allow(0.2)).toBe(false); // and the 3-per-second limit applies again from there
+    expect(limiter.allow(0.34)).toBe(true);
+  });
+});
