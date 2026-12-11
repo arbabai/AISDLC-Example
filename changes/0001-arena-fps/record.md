@@ -7,9 +7,9 @@
 
 | Field | Value |
 |---|---|
-| Current stage | Spec |
-| Next action | Draft spec.md, then human approves it (G2) |
-| Waiting on | Nothing (spec in progress) |
+| Current stage | Plan |
+| Next action | Draft plan.md, then human approves it (G3) |
+| Waiting on | Nothing (plan in progress) |
 | Branch | workshop-delivery |
 | Last updated | 2026-12-11 |
 
@@ -18,7 +18,7 @@
 | Gate | Decision | By | Date | Commit |
 |---|---|---|---|---|
 | G1 Intent accepted | Accepted, Tier 2 | Muhammad Arbab (product owner) | 2026-12-11 | `docs(0001): accept intent` |
-| G2 Spec approved | | | | |
+| G2 Spec approved | Approved v1.0 (with performance-measure refinement) | Muhammad Arbab (product owner) | 2026-12-11 | `docs(0001): approve specification` |
 | G3 Plan approved | | | | |
 | G4 Verification accepted | | | | |
 | G5 Release approved | | | | |
@@ -30,6 +30,12 @@
 | 2026-12-11 | Classified as Tier 2 | First product, first release, new stack (governance escalators) | Claude (proposed; human confirms at G1) |
 | 2026-12-11 | Tier 2 confirmed; intent accepted with R-1 to R-12 | G1 | Muhammad Arbab (product owner) |
 | 2026-12-11 | Tag `checkpoint-intent` approved | Workshop checkpoint | Muhammad Arbab |
+| 2026-12-11 | Spec interview: start screen, pause (Esc/P), health pickups, ammo and reload in scope (extends intent §5) | Answer to spec Q-1 | Muhammad Arbab (product owner) |
+| 2026-12-11 | Spec interview: bot patrols, then chases and strafes on line of sight, shoots with imperfect aim, reaction delay and fire-rate limit | Answer to spec Q-2 | Muhammad Arbab (product owner) |
+| 2026-12-11 | Spec interview: instant-hit shots with tracer, muzzle flash, hit marker, hurt effect and direction indicator | Answer to spec Q-3 | Muhammad Arbab (product owner) |
+| 2026-12-11 | Spec v0.2 reviewed by independent-reviewer (2 Must, 14 Should, 6 Nit); all resolved in v0.3 | Tier 2 spec review | Claude (resolutions pending G2) |
+| 2026-12-11 | Spec approved as v1.0. Q-4, Q-5 and D-1 to D-3 approved. NFR-1 and AC-27 changed to a p95 frame-time measure (D-4). No further scope expansion (D-5) | G2 | Muhammad Arbab (product owner) |
+| 2026-12-11 | Tag `checkpoint-spec` approved | Workshop checkpoint | Muhammad Arbab |
 
 ## Implementation log
 
@@ -43,7 +49,7 @@ None.
 
 ## Continuation note
 
-G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. Next: /sdlc-spec 0001, which stops at G2.
+G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. G2 approved v1.0 and tagged `checkpoint-spec`. Next: /sdlc-plan 0001, which stops at G3.
 
 ## Release notes
 
