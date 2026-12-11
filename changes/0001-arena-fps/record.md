@@ -8,8 +8,8 @@
 | Field | Value |
 |---|---|
 | Current stage | Verify |
-| Next action | Run /sdlc-verify 0001 (after the human decides on the `checkpoint-build` tag) |
-| Waiting on | Human: approve `checkpoint-build` tag; start verification |
+| Next action | Human: G4 decision (playtest, manual checks, decisions on D-B9 and FR-14/NFR-5) |
+| Waiting on | Product owner (G4) |
 | Branch | workshop-delivery |
 | Last updated | 2026-12-11 |
 
@@ -38,9 +38,10 @@
 | 2026-12-11 | Tag `checkpoint-spec` approved | Workshop checkpoint | Muhammad Arbab |
 | 2026-12-11 | Plan approved. ADR-0001 and ADR-0002 Accepted. Harness changes approved (quality-checks.json, CI npm ci, CLAUDE.md commands). Refinements: npm ci as the install command; balance simulations use the real game logic; focus on visuals, smoothness and controls for a live demo; verification.md separates evidence types; no scope or dependency growth | G3 | Muhammad Arbab |
 | 2026-12-11 | Tag `checkpoint-plan` approved | Workshop checkpoint | Muhammad Arbab |
-| 2026-12-11 | Balance tuning (step 7, within D-1): bot aimSpread 0.083 → 0.09. Other plan start values kept. Final: player move 6 m/s, turn 2.4 rad/s, fire 0.2 s, damage 10, magazine 8, reload 1.5 s; bot move 4 m/s, strafe 3 m/s, view cone 120°, reaction 0.6 s, fire 0.3 s, damage 15, aim spread ±0.09 rad, hit radius 0.8 m, search 4 s, stuck 1.5 s, low health 40; pickup +35, respawn 15 s | Arena kept at 36 × 36 m, not the plan's 40 × 40 m start value, for faster encounters (IR-9). Sweep of 6 configs: centred AC-16 (hit 0.51 at 12 m) while AC-17 holds (win 0.90, mean health on win 39.2). Slightly kinder to a human keyboard aimer | Claude (within approved D-1 tuning; product owner playtest decides at G4) |
+| 2026-12-11 | Balance tuning (step 7, within D-1): bot aimSpread 0.083 → 0.09. Other plan start values kept. Final: player move 6 m/s, turn 2.4 rad/s, fire 0.2 s, damage 10, magazine 8, reload 1.5 s; bot move 4 m/s, strafe 3 m/s, view cone 120°, reaction 0.6 s, fire 0.3 s, damage 15, aim spread ±0.09 rad, hit radius 0.8 m, search 4 s, stuck 1.5 s, low health 40; pickup +35, respawn 15 s | Sweep of 6 configs: centred AC-16 (hit 0.51 at 12 m) while AC-17 holds (win 0.90, mean health on win 39.2). Slightly kinder to a human keyboard aimer | Claude (within approved D-1 tuning; product owner playtest decides at G4) |
 | 2026-12-11 | Tag `checkpoint-build` approved and created on 32bc3c3 | Workshop checkpoint | Muhammad Arbab |
 | 2026-12-11 | Build deviations D-B4 (bot alerted when shot) and D-B5 (pickup not used at full health) accepted. Spec bumped to v1.1: FR-8, FR-15 and AC-22 updated; AC-42 added; spec §10 D-6 and D-7 | Traceability for the accepted behaviour | Muhammad Arbab (product owner) |
+| 2026-12-11 | Correction to the step 7 tuning row: the arena is 36 × 36 m, not the plan's 40 × 40 m start value (kept smaller for faster encounters). An earlier edit put this into the step 7 row itself; it was moved here to keep the log append-only (finding IR2-4) | Reviewer findings IR-9 and IR2-4 | Claude (record correction) |
 
 ## Implementation log
 
@@ -58,8 +59,9 @@
 | 2026-12-11 | 10 Lightweight and safety checks | tests/static.test.js (AC-34: green at first run because the code already complied; kept as a regression guard), src/perf.js and its tests (average fps, p95), the ?perf readout and automatic shadow fallback (p95 > 25 ms after a 5 s warm-up). Bundle check already registered in step 1 (AC-29) | run-checks: 4/4 PASS (38 tests). Browser ?perf indication (not the formal AC-27 check): 60.0 fps average, p95 17.0 ms, 1536×826 @1.25x, shadows on | 64a83a6 |
 | 2026-12-11 | 11 Run docs | README 'Play the game' section (npm ci, npm start, controls, commands, ?perf), checkpoint statuses updated; CLAUDE.md Project commands; src/README.md and tests/README.md; changes/0001-arena-fps/manual-checks.md (M-1 to M-11) | run-checks: 4/4 PASS (38 tests) | ec40f0d |
 | 2026-12-11 | Build complete | Clean `npm ci` from the lockfile, then the full checks. The first `npm ci` failed with EPERM because the Vite dev server started for browser checks held a lock on the Rolldown native binary on Windows; after stopping that process it succeeded | `npm ci`: 0 vulnerabilities. run-checks: 4/4 PASS (harness, 38 tests in 12 files, build, bundle 560 KiB) | ec40f0d |
-| 2026-12-11 | Post-build traceability | Spec v1.1, plan traceability row for AC-42, new AC-42 test. It passed at first run because the behaviour already existed; verified as meaningful by temporarily removing `alert(bot, player)` in match.js (test failed), then restoring it | `npx vitest run`: 39/39 PASS; mutation run: AC-42 FAIL as expected | see commit |
+| 2026-12-11 | Post-build traceability | Spec v1.1, plan traceability row for AC-42, new AC-42 test. It passed at first run because the behaviour already existed; verified as meaningful by temporarily removing `alert(bot, player)` in match.js (test failed), then restoring it | `npx vitest run`: 39/39 PASS; mutation run: AC-42 FAIL as expected | c426554, 1ef1dcd, df11601 |
 | 2026-12-11 | Verify remediation | Tests first for BV-1 (arena heights), IR-8 (push into cover) and IR-2 (flash limiter): red, then green. Strengthened tests for VF-2, VF-3/IR-4, IR-5, IR-6 and VF-7 (green against the existing code; they close mutation gaps A and T). IR-3 checked from a path with spaces: old script exit 1 'dist/ not found', new script exit 0. BV-2 checked in Chrome: computed cursor is 'none' on body and on the canvas under the crosshair (the arrow in screenshots is the automation overlay). Visual check of the taller cover (Claude, not independent). Stale Vitest cache from the verifier's mutation run cleared (VF-9) | run-checks: 4/4 PASS; vitest 13 files / 43 tests PASS | c426554, 1ef1dcd, df11601 |
+| 2026-12-11 | Verify remediation 2 | IR2-1 (flash limiters not reset by a restart): red test 'FR-14: after a restart…', then fix in flash-limit.js (a clock going backwards starts afresh), green. VF2-3: bot model height derived from BOT.height. IR2-3: manual check M-3 extended (held fire, bot muzzle, after restart). IR2-4: the step 7 row restored and the correction added as a new row; status updated. IR2-5: src/README lists flash-limit.js. VF2-2: plan rows for AC-6, AC-7, AC-20 | run-checks: 4/4 PASS; vitest 13 files / 44 tests PASS | 05acdf7 |
 
 ## Deviations from the approved spec or plan
 

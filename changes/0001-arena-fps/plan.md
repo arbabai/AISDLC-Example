@@ -120,8 +120,8 @@ Starting values for the tuning constants (D-1). Step 7 tunes them until AC-16 an
 | AC-3 | `match.test.js` "AC-3: start begins match with full health and ammo" + M-2 HUD visual | Automated + Manual |
 | AC-4 | `movement.test.js` "AC-4: forward/back distance is frame-rate independent" | Automated |
 | AC-5 | `movement.test.js` "AC-5: turning is frame-rate independent and does not move" | Automated |
-| AC-6 | `movement.test.js` "AC-6: cannot pass through walls or obstacles" | Automated |
-| AC-7 | `weapon.test.js` "AC-7: one press fires one shot that damages the bot and emits hit events" + M-3 visual | Automated + Manual |
+| AC-6 | `movement.test.js` "AC-6: cannot pass through walls or obstacles" + `match.test.js` "AC-6: being pushed by the bot never leaves the player inside cover" | Automated |
+| AC-7 | `weapon.test.js` "AC-7: one press fires one shot…" + `match.test.js` "AC-7: through the real game step…" + M-3 visual | Automated + Manual |
 | AC-8 | `weapon.test.js` "AC-8: obstacle blocks the shot" | Automated |
 | AC-9 | `weapon.test.js` "AC-9: held fire respects the fire rate" | Automated |
 | AC-10 | `weapon.test.js` "AC-10: last round triggers auto reload" | Automated |
@@ -134,7 +134,7 @@ Starting values for the tuning constants (D-1). Step 7 tunes them until AC-16 an
 | AC-17 | `balance.test.js` "AC-17: player wins 60–95% and mean remaining health ≤ 70" | Automated |
 | AC-18 | `match.test.js` "AC-18: win/lose ends match, input ignored" | Automated |
 | AC-19 | `match.test.js` "AC-19: restart resets everything" | Automated |
-| AC-20 | `match.test.js` "AC-20: pause freezes simulation; blur and hidden pause" + `input.test.js` | Automated |
+| AC-20 | `match.test.js` "AC-20: pause freezes the simulation; Esc/P or Enter resumes; focus loss pauses" (blur/visibility wiring in `main.js`: browser check M-8) | Automated + Manual |
 | AC-21 | `pickups.test.js` "AC-21: heal, cap, respawn, bot can collect" | Automated |
 | AC-22 | `pickups.test.js` "AC-22: full health stays 100" | Automated |
 | AC-23 | `sfx.test.js` "AC-23: mute toggles" + M-4 sounds audible | Automated + Manual |
