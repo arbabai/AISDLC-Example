@@ -43,7 +43,8 @@
 
 | Date | Plan step | What was done | Checks run (result) | Commit |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-11 | 1 Scaffold | package.json (three 0.187.0; vite 8.4.2 and vitest 5.1.2 as dev), vite/vitest configs, smoke test, bundle check, quality checks, CI npm ci | run-checks: 4/4 PASS | 745c495 |
+| 2026-12-11 | 2 Arena, geometry, movement | constants, geometry (collision, rays, LOS), arena layout, player movement. Tests AC-4, 5, 6, 32, 36 red, then green | run-checks: 4/4 PASS (6 tests) | see next commit |
 
 ## Deviations from the approved spec or plan
 
