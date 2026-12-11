@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SOUND_NAMES, createSfx } from "../src/audio/sfx.js";
+import { SOUND_NAMES, createSfx, soundForEvent } from "../src/audio/sfx.js";
 
 /** A minimal stand-in for the Web Audio API that records what was created. */
 function fakeAudioContext() {
@@ -90,5 +90,26 @@ describe("sound effects", () => {
     const flaky = createSfx({ AudioContextImpl: FailsMidway });
     expect(() => flaky.play("win")).not.toThrow();
     expect(flaky.play("unknown-sound")).toBe(false);
+  });
+});
+
+describe("game events to sounds", () => {
+  it("AC-23: each game event that must make a sound maps to a real sound", () => {
+    const cases = [
+      [{ type: "shot", by: "player" }, "shot"],
+      [{ type: "shot", by: "bot" }, "botShot"],
+      [{ type: "hit", target: "bot" }, "hit"],
+      [{ type: "hurt", bearing: 0, flash: true }, "hurt"],
+      [{ type: "pickup", by: "player" }, "pickup"],
+      [{ type: "reload", by: "player" }, "reload"],
+      [{ type: "reloaded", by: "player" }, "reloaded"],
+      [{ type: "win" }, "win"],
+      [{ type: "lose" }, "lose"],
+    ];
+    for (const [event, sound] of cases) {
+      expect(soundForEvent(event)).toBe(sound);
+      expect(SOUND_NAMES).toContain(sound);
+    }
+    expect(soundForEvent({ type: "respawn" })).toBeNull();
   });
 });

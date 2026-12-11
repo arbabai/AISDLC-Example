@@ -6,8 +6,10 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const DIST = new URL("../dist/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+// fileURLToPath decodes the path, so folders with spaces or non-ASCII names work (finding IR-3).
+const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 const LIMIT_BYTES = 1024 * 1024;
 
 const EXTERNAL_LOADS = [
@@ -28,8 +30,8 @@ function listFiles(dir) {
 let files;
 try {
   files = listFiles(DIST).filter((f) => !f.endsWith(".map"));
-} catch {
-  console.error("dist/ not found. Run `npm run build` first.");
+} catch (error) {
+  console.error(`Cannot read ${DIST}: ${error.message}\nRun \`npm run build\` first.`);
   process.exit(1);
 }
 

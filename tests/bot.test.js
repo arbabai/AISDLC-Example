@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { BOT, HURT_FLASH_MIN_INTERVAL, SIM_DT } from "../src/game/constants.js";
 import { createArena } from "../src/game/arena.js";
 import { createMatch, handleAction, step } from "../src/game/match.js";
-import { distance, relativeBearing, yawTowards } from "../src/game/geometry.js";
+import { distance, normalizeAngle, relativeBearing, yawTowards } from "../src/game/geometry.js";
 
 const IDLE = { forward: 0, turn: 0, fire: false, reload: false };
 
@@ -71,6 +71,14 @@ describe("bot behaviour", () => {
     Object.assign(m3.player, { x: bot3.x - Math.sin(angle) * 6, z: bot3.z - Math.cos(angle) * 6 });
     stepHeld(m3, 0.1, bot3);
     expect(m3.bot.state).toBe("chase");
+
+    // Just outside the cone edge (65° off-axis), with a clear line of sight: not detected.
+    const m4 = started();
+    const outside = Math.PI + (65 * Math.PI) / 180;
+    Object.assign(m4.player, { x: bot3.x - Math.sin(outside) * 6, z: bot3.z - Math.cos(outside) * 6 });
+    const events4 = stepHeld(m4, 2, bot3);
+    expect(m4.bot.state).toBe("patrol");
+    expect(botShots(events4)).toHaveLength(0);
   });
 
   it("AC-15: after losing sight the bot goes to the last known position, searches, then patrols within the search duration", () => {
@@ -178,9 +186,10 @@ describe("bot reaction to being shot (spec v1.1, D-6)", () => {
     m.player.yaw = yawTowards(m.player, m.bot);
     const events = step(m, { ...IDLE, fire: true }, SIM_DT);
     expect(events.some((e) => e.type === "hit" && e.target === "bot")).toBe(true);
-    // It reacts at once: it turns to the shooter and goes to investigate.
-    expect(m.bot.state === "search" || m.bot.state === "chase").toBe(true);
+    // It reacts at once: it switches to searching the shooter's position and turns to face them.
+    expect(m.bot.state).toBe("search");
     expect(distance(m.bot.lastKnown, m.player)).toBeLessThan(0.5);
+    expect(Math.abs(normalizeAngle(m.bot.yaw - yawTowards(m.bot, m.player)))).toBeLessThan(0.05);
     // It may not fire before detecting the player and waiting out the reaction delay.
     let firstShot = null;
     let detectedAt = null;

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { createMatch, handleAction, step } from "../src/game/match.js";
 import { createInput, consumeLatches, onKeyDown, onKeyUp, readControls, releaseAll, takeActions } from "../src/input.js";
 
 function key(code, extra = {}) {
@@ -63,9 +64,20 @@ describe("keyboard input", () => {
     expect(readControls(input)).toMatchObject({ forward: 0, turn: 0, fire: false });
 
     // Case 2: the key is released while the pause screen is showing.
+    const m = createMatch({ seed: 1 });
+    handleAction(m, "confirm");
     const input2 = createInput();
     onKeyDown(input2, key("ArrowLeft"));
-    onKeyUp(input2, key("ArrowLeft"));
+    onKeyDown(input2, key("Escape"));
+    for (const a of takeActions(input2)) handleAction(m, a);
+    expect(m.phase).toBe("paused");
+    onKeyUp(input2, key("ArrowLeft")); // released during the pause
+    onKeyDown(input2, key("Escape"));
+    for (const a of takeActions(input2)) handleAction(m, a);
+    expect(m.phase).toBe("playing");
+    const yaw = m.player.yaw;
+    step(m, readControls(input2), 1 / 60);
     expect(readControls(input2).turn).toBe(0);
+    expect(m.player.yaw).toBe(yaw);
   });
 });
