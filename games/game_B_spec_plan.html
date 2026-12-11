@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arena Duel</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:#dff;font-family:system-ui,sans-serif}
+  canvas{display:block}
+  .hud{position:fixed;pointer-events:none}
+  .bar{width:220px;height:16px;border:1px solid #6ff;background:#0008;margin-top:4px}
+  .bar div{height:100%;width:100%}
+  #you{left:20px;bottom:20px} #foe{left:50%;top:16px;transform:translateX(-50%);text-align:center}
+  #youFill{background:#3f9} #foeFill{background:#f39}
+  #cross{left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;color:#6ff}
+  #marker{left:50%;top:50%;transform:translate(-50%,-50%);font-size:48px;color:#fff;opacity:0}
+  #hurt{inset:0;background:#f00;opacity:0}
+  #map{right:16px;top:16px;border:1px solid #6ff;background:#000a}
+  #fps{left:12px;top:12px;display:none}
+  #mute{position:fixed;right:16px;bottom:16px;z-index:3}
+  #overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#05060fcc;z-index:2}
+  #panel{text-align:center;max-width:640px;max-height:90vh;overflow:auto;padding:24px}
+  h1{color:#6ff;text-shadow:0 0 16px #0ff;margin:0 0 12px}
+  button{background:#123;color:#dff;border:1px solid #6ff;padding:8px 18px;margin:6px;font-size:16px;cursor:pointer}
+  button.on{background:#6ff;color:#012}
+  .pass{color:#3f9}.fail{color:#f66}
+  #results{text-align:left;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="hurt" class="hud"></div>
+<div id="you" class="hud">YOU <span id="youHp"></span><div class="bar"><div id="youFill"></div></div></div>
+<div id="foe" class="hud">ROBOT <span id="foeHp"></span><div class="bar"><div id="foeFill"></div></div></div>
+<div id="cross" class="hud">+</div>
+<div id="marker" class="hud">✕</div>
+<canvas id="map" class="hud" width="160" height="160"></canvas>
+<div id="fps" class="hud"></div>
+<button id="mute">Sound: on</button>
+<div id="overlay"><div id="panel">Loading…</div></div>
+
+<script type="module">
+// ===== CONFIG =====
+const HALF = 20, PR = 0.5, BR = 0.6;
+const CFG = { moveSpeed: 6, turnSpeed: 2.4, botSpeed: 5, playerDamage: 20, playerDelay: 0.4, aimAssist: 3 * Math.PI / 180 };
+const DIFF = {
+  Easy:   { damage: 7,  delay: 1.3, reaction: 0.8, accuracy: 0.50 },
+  Normal: { damage: 10, delay: 1.0, reaction: 0.5, accuracy: 0.65 },
+  Hard:   { damage: 14, delay: 0.8, reaction: 0.3, accuracy: 0.80 }
+};
+
+// ===== WORLD =====
+// [centerX, centerZ, halfWidth, halfDepth, height]
+const BOXES = [
+  [-9,-9,1.2,1.2,4], [9,-9,1.2,1.2,4], [-9,9,1.2,1.2,4], [9,9,1.2,1.2,4],
+  [0,-7,2.5,1,2.5], [0,7,2.5,1,2.5], [-13,0,1,2.5,2.5], [13,0,1,2.5,2.5]
+];
+function collides(x, z, r) {
+  if (Math.abs(x) > HALF - r || Math.abs(z) > HALF - r) return true;
+  return BOXES.some(([bx,bz,w,d]) => {
+    const dx = x - Math.max(bx - w, Math.min(x, bx + w));
+    const dz = z - Math.max(bz - d, Math.min(z, bz + d));
+    return dx * dx + dz * dz < r * r;
+  });
+}
+function move(e, dx, dz, r, other) {
+  const ok = (x, z) => {
+    if (collides(x, z, r)) return false;
+    if (!other) return true;
+    const next = Math.hypot(x - other.x, z - other.z);
+    return next >= PR + BR || next > Math.hypot(e.x - other.x, e.z - other.z);
+  };
+  let moved = false;
+  if (dx && ok(e.x + dx, e.z)) { e.x += dx; moved = true; }
+  if (dz && ok(e.x, e.z + dz)) { e.z += dz; moved = true; }
+  return moved;
+}
+function los(a, b) {
+  return !BOXES.some(([bx,bz,w,d]) => {
+    let t0 = 0, t1 = 1;
+    for (const [s, v, lo, hi] of [[a.x, b.x - a.x, bx - w, bx + w], [a.z, b.z - a.z, bz - d, bz + d]]) {
+      if (Math.abs(v) < 1e-9) { if (s < lo || s > hi) return false; continue; }
+      let n = (lo - s) / v, f = (hi - s) / v;
+      if (n > f) [n, f] = [f, n];
+      t0 = Math.max(t0, n); t1 = Math.min(t1, f);
+      if (t0 > t1) return false;
+    }
+    return true;
+  });
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const yawTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// ===== PATHFINDING =====
+const N = HALF * 2;
+const center = i => ({ x: (i % N) - HALF + 0.5, z: Math.floor(i / N) - HALF + 0.5 });
+const FREE = Array.from({ length: N * N }, (_, i) => !collides(center(i).x, center(i).z, 0.75));
+const FREE_CELLS = FREE.map((f, i) => f ? i : -1).filter(i => i >= 0);
+function nearestCell(p) {
+  let best = FREE_CELLS[0], bd = Infinity;
+  for (const i of FREE_CELLS) { const d = dist(p, center(i)); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+function findPath(from, to) {
+  const s = nearestCell(from), g = nearestCell(to);
+  const prev = new Map([[s, -1]]), queue = [s];
+  for (let h = 0; h < queue.length; h++) {
+    const c = queue[h];
+    if (c === g) break;
+    const cx = c % N, cz = Math.floor(c / N);
+    for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      const x = cx + dx, z = cz + dz, n = z * N + x;
+      if (x < 0 || z < 0 || x >= N || z >= N || !FREE[n] || prev.has(n)) continue;
+      if (dx && dz && (!FREE[cz * N + x] || !FREE[z * N + cx])) continue;
+      prev.set(n, c); queue.push(n);
+    }
+  }
+  const path = [];
+  for (let c = prev.has(g) ? g : s; c !== -1; c = prev.get(c)) path.unshift(center(c));
+  return path;
+}
+
+// ===== MATCH AND COMBAT =====
+function newMatch(level) {
+  const player = { x: 0, z: 16, yaw: 0, hp: 100, cool: 0, moving: false };
+  const bot = { x: 0, z: -16, yaw: Math.PI, hp: 100, cool: 0, seen: 0, mode: 'search',
+    lastKnown: { x: 0, z: 16 }, path: [], repath: 0, lost: 0, strafe: 1, strafeT: 1,
+    retreat: 0, retreatCool: 0, cover: null, stuckT: 0, stuckFrom: { x: 0, z: -16 }, detour: 0 };
+  return { level, player, bot, time: 0, shots: 0, hits: 0, winner: null };
+}
+function playerShoot(m, events) {
+  const p = m.player, b = m.bot;
+  p.cool = CFG.playerDelay; m.shots++;
+  const off = Math.abs(wrap(yawTo(p, b) - p.yaw));
+  const hit = off <= Math.atan(BR / dist(p, b)) + CFG.aimAssist && los(p, b);
+  if (hit) {
+    m.hits++; b.hp = Math.max(0, b.hp - CFG.playerDamage);
+    if (b.hp === 0) m.winner = 'player';
+  }
+  events.push({ type: 'shot', hit });
+}
+
+// ===== OPPONENT AI =====
+function follow(m, target, dt) {
+  const b = m.bot;
+  if (b.repath <= 0 || !b.path.length) { b.path = findPath(b, target); b.repath = 0.6; }
+  while (b.path.length > 1 && dist(b, b.path[0]) < 0.35) b.path.shift();
+  const w = b.path[0], d = dist(b, w);
+  if (d < 0.05) return;
+  const s = Math.min(d, CFG.botSpeed * dt);
+  move(b, (w.x - b.x) / d * s, (w.z - b.z) / d * s, BR, m.player);
+  b.yaw = yawTo(b, w);
+}
+function updateBot(m, dt, rng, events) {
+  const b = m.bot, p = m.player, cfg = DIFF[m.level];
+  b.cool -= dt; b.repath -= dt; b.retreatCool -= dt;
+  const visible = los(b, p), d = dist(b, p);
+  if (visible) { b.lastKnown = { x: p.x, z: p.z }; b.seen += dt; b.lost = 0; }
+  else { b.seen = 0; b.lost += dt; }
+
+  if (b.hp <= 40 && b.retreat <= 0 && b.retreatCool <= 0 && visible) {
+    b.retreatCool = 7;
+    if (rng() < 0.6) {
+      const hidden = FREE_CELLS.map(center).filter(c => !los(c, p)).sort((u, v) => dist(b, u) - dist(b, v));
+      if (hidden.length) { b.cover = hidden[0]; b.retreat = 2.5; b.path = []; }
+    }
+  }
+
+  if (b.retreat > 0) {
+    b.mode = 'evade'; b.retreat -= dt;
+    follow(m, b.cover, dt);
+  } else if (visible) {
+    b.mode = 'attack'; b.path = [];
+    b.strafeT -= dt;
+    if (b.strafeT <= 0) { b.strafe *= -1; b.strafeT = 0.8 + rng(); }
+    const fx = (p.x - b.x) / d, fz = (p.z - b.z) / d;
+    const push = d > 14 ? 0.7 : d < 6 ? -0.7 : 0;
+    const s = CFG.botSpeed * 0.6 * dt;
+    if (!move(b, (-fz * b.strafe + fx * push) * s, (fx * b.strafe + fz * push) * s, BR, p)) b.strafe *= -1;
+  } else {
+    b.mode = 'search';
+    // If the trail goes cold, the robot gets a fresh "sensor ping" of your position.
+    if (b.lost > 6 || dist(b, b.lastKnown) < 1.2) { b.lastKnown = { x: p.x, z: p.z }; b.lost = 0; }
+    b.stuckT += dt;
+    if (b.stuckT > 1) {
+      if (dist(b, b.stuckFrom) < 0.5) { b.detour = 1; b.cover = center(FREE_CELLS[Math.floor(rng() * FREE_CELLS.length)]); b.path = []; }
+      b.stuckT = 0; b.stuckFrom = { x: b.x, z: b.z };
+    }
+    if (b.detour > 0) { b.detour -= dt; follow(m, b.cover, dt); }
+    else follow(m, b.lastKnown, dt);
+  }
+
+  if (los(b, p)) {
+    if (b.mode !== 'search') b.yaw = yawTo(b, p);
+    if (b.seen >= cfg.reaction && b.cool <= 0) {
+      b.cool = cfg.delay;
+      const range = Math.max(0.4, 1 - Math.max(0, dist(b, p) - 8) / 50);
+      const hit = rng() < cfg.accuracy * range * (p.moving ? 0.7 : 1);
+      if (hit) { p.hp = Math.max(0, p.hp - cfg.damage); if (p.hp === 0) m.winner = 'bot'; }
+      events.push({ type: 'botShot', hit });
+    }
+  }
+}
+function step(m, input, dt, rng = Math.random) {
+  const events = [];
+  if (m.winner) return events;
+  m.time += dt;
+  const p = m.player;
+  const fwd = (input.up ? 1 : 0) - (input.down ? 1 : 0);
+  const side = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let strafe = 0;
+  if (input.shift) strafe = side; else p.yaw -= side * CFG.turnSpeed * dt;
+  const len = Math.hypot(fwd, strafe) || 1, s = CFG.moveSpeed * dt / len;
+  const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+  p.moving = false;
+  if (fwd || strafe) p.moving = move(p, (-sin * fwd + cos * strafe) * s, (-cos * fwd - sin * strafe) * s, PR, m.bot);
+  p.cool -= dt;
+  if (input.shoot && p.cool <= 0) playerShoot(m, events);
+  if (!m.winner) updateBot(m, dt, rng, events);
+  return events;
+}
+
+// ===== SELF-TESTS =====
+function runTests() {
+  const results = [], dt = 1 / 60;
+  const test = (name, fn) => {
+    try { results.push([name, fn() === true]); }
+    catch (e) { results.push([name + ' (' + e.message + ')', false]); }
+  };
+  const seeded = () => { let s = 12345; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+
+  test('S3: walls stop movement', () => [[1,0],[-1,0],[0,1],[0,-1]].every(([x, z]) => {
+    const e = { x: 5, z: 3 };
+    for (let i = 0; i < 600; i++) move(e, x * 0.1, z * 0.1, PR);
+    return !collides(e.x, e.z, PR);
+  }));
+  test('S3: cover stops movement', () => BOXES.every(([bx, bz, w]) => {
+    const e = { x: bx - w - 1, z: bz };
+    for (let i = 0; i < 100; i++) move(e, 0.1, 0, PR);
+    return e.x <= bx - w - PR + 1e-6;
+  }));
+  test('S4: cover blocks line of sight', () => !los({x:0,z:10}, {x:0,z:4}) && los({x:-5,z:16}, {x:5,z:16}));
+  test('S4: player cannot shoot through cover', () => {
+    const m = newMatch('Normal');
+    Object.assign(m.player, { x: 0, z: 10, yaw: 0 }); Object.assign(m.bot, { x: 0, z: 4 });
+    playerShoot(m, []);
+    return m.bot.hp === 100;
+  });
+  test('S4: robot cannot shoot through cover', () => {
+    const m = newMatch('Normal');
+    Object.assign(m.player, { x: 0, z: 10 }); Object.assign(m.bot, { x: 0, z: 4, seen: 9 });
+    return !step(m, {}, dt, () => 0).some(e => e.type === 'botShot');
+  });
+  test('S5: exactly 5 hits defeat the robot', () => {
+    const m = newMatch('Normal');
+    Object.assign(m.player, { x: -5, z: 16 }); Object.assign(m.bot, { x: 5, z: 16 });
+    m.player.yaw = yawTo(m.player, m.bot);
+    for (let i = 0; i < 4; i++) playerShoot(m, []);
+    const alive = m.bot.hp === 20 && !m.winner;
+    playerShoot(m, []);
+    return alive && m.bot.hp === 0 && m.winner === 'player';
+  });
+  test('S5: player fire rate is one shot per 0.4 s', () => {
+    const m = newMatch('Normal'); m.bot.cool = 999;
+    for (let i = 0; i < 120; i++) step(m, { shoot: true }, dt, seeded());
+    return m.shots === 5;
+  });
+  for (const level in DIFF) test('S5: robot damage on ' + level, () => {
+    const m = newMatch(level);
+    Object.assign(m.player, { x: -5, z: 16 }); Object.assign(m.bot, { x: 5, z: 16, seen: 9 });
+    step(m, {}, dt, () => 0);
+    return m.player.hp === 100 - DIFF[level].damage;
+  });
+  test('S5: robot wins when your health reaches 0', () => {
+    const m = newMatch('Normal');
+    Object.assign(m.player, { x: -5, z: 16, hp: 1 }); Object.assign(m.bot, { x: 5, z: 16, seen: 9 });
+    step(m, {}, dt, () => 0);
+    return m.winner === 'bot';
+  });
+  for (const [x, z] of [[0,16], [-17,17], [17,-17], [0,0], [-17,0]]) test(`S6/S7: robot finds player at (${x}, ${z}) without getting stuck`, () => {
+    const m = newMatch('Normal'), rng = seeded();
+    Object.assign(m.player, { x, z }); m.bot.lastKnown = { x, z };
+    let from = { x: m.bot.x, z: m.bot.z };
+    for (let i = 1; i <= 900; i++) {
+      if (step(m, {}, dt, rng).some(e => e.type === 'botShot')) return true;
+      if (i % 180 === 0) {
+        if (m.bot.mode === 'search' && dist(m.bot, from) < 0.5) return false;
+        from = { x: m.bot.x, z: m.bot.z };
+      }
+    }
+    return false;
+  });
+  test('S9: a new match resets all state', () => {
+    const a = newMatch('Normal'); a.player.hp = 0; a.bot.hp = 0; a.shots = 9; a.winner = 'bot';
+    const m = newMatch('Normal');
+    return m.player.hp === 100 && m.bot.hp === 100 && m.shots === 0 && m.time === 0 && !m.winner;
+  });
+  return results;
+}
+
+// ===== AUDIO =====
+let audio = null, muted = false;
+function tone(freq, end, dur, type = 'square', vol = 0.08, delay = 0) {
+  if (muted || !audio) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(end, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur);
+}
+
+// ===== INTERFACE =====
+const $ = id => document.getElementById(id);
+let THREE, match = newMatch('Normal'), level = 'Normal', screen = 'start', endTimer = 0;
+const keys = {};
+let flash = 0, marker = 0, hurt = 0, botFlash = 0, tracerT = 0;
+
+function show(html, buttons) {
+  $('overlay').style.display = 'flex';
+  $('panel').innerHTML = html;
+  for (const [label, fn, cls] of buttons) {
+    const el = document.createElement('button');
+    el.textContent = label; el.className = cls || '';
+    el.onclick = () => { el.blur(); fn(); };
+    $('panel').appendChild(el);
+  }
+}
+function menu() {
+  screen = 'start'; match = newMatch(level);
+  show(`<h1>ARENA DUEL</h1><p>↑ ↓ move &nbsp; ← → turn &nbsp; Shift + ← → strafe<br>
+    Space shoot &nbsp; P / Esc pause &nbsp; M mute &nbsp; F show FPS</p><p>Choose difficulty, then press Start or Enter.</p>`,
+    [...Object.keys(DIFF).map(k => [k, () => { level = k; menu(); }, k === level ? 'on' : '']),
+     ['▶ Start', start], ['Run self-tests', showTests]]);
+}
+function start() {
+  try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
+  match = newMatch(level); screen = 'playing';
+  flash = marker = hurt = botFlash = tracerT = 0;
+  for (const k in keys) delete keys[k];
+  $('overlay').style.display = 'none';
+  window.focus();
+}
+function pause() {
+  screen = 'paused';
+  show('<h1>PAUSED</h1>', [['Resume', resume], ['Restart', start], ['Main menu', menu]]);
+}
+function resume() { screen = 'playing'; $('overlay').style.display = 'none'; }
+function finish() {
+  screen = 'ended';
+  const acc = match.shots ? Math.round(match.hits / match.shots * 100) : 0;
+  show(`<h1>${match.winner === 'player' ? 'VICTORY' : 'DEFEAT'}</h1>
+    <p>Difficulty: ${match.level}<br>Match time: ${match.time.toFixed(1)} s<br>Accuracy: ${acc}%</p>`,
+    [['Play Again', start], ['Main menu', menu]]);
+}
+function showTests() {
+  screen = 'tests';
+  const r = runTests(), n = r.filter(x => x[1]).length;
+  show(`<h1>Self-tests: ${n} / ${r.length} passed</h1><div id="results">${r.map(([name, ok]) =>
+    `<div class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}: ${name}</div>`).join('')}</div>`,
+    [['Main menu', menu]]);
+}
+function toggleMute() { muted = !muted; $('mute').textContent = 'Sound: ' + (muted ? 'off' : 'on'); }
+$('mute').onclick = () => { $('mute').blur(); toggleMute(); };
+
+const USED = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Escape'];
+addEventListener('keydown', e => {
+  if (USED.includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyF') $('fps').style.display = $('fps').style.display === 'block' ? 'none' : 'block';
+  if ((e.code === 'KeyP' || e.code === 'Escape') && screen === 'playing') pause();
+  else if ((e.code === 'KeyP' || e.code === 'Escape') && screen === 'paused') resume();
+  if (e.code === 'Enter' && (screen === 'start' || screen === 'ended')) start();
+});
+addEventListener('keyup', e => { if (USED.includes(e.code)) e.preventDefault(); keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) delete keys[k]; if (screen === 'playing') pause(); });
+
+// ===== RENDERING AND GAME LOOP =====
+async function init() {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05060f);
+  scene.fog = new THREE.Fog(0x05060f, 20, 70);
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
+  scene.add(camera);
+  const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+  scene.add(new THREE.HemisphereLight(0xaaccff, 0x221133, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1);
+  sun.position.set(5, 10, 3); scene.add(sun);
+
+  const mat = (color, glow = 0) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: glow });
+  function box(w, h, d, material, x, y, z, parent = scene) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z); parent.add(mesh); return mesh;
+  }
+  function outline(mesh, color) {
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color })));
+  }
+  box(N, 0.2, N, mat(0x0b1024), 0, -0.1, 0);
+  const grid = new THREE.GridHelper(N, 20, 0x2266aa, 0x153366);
+  grid.position.y = 0.02; scene.add(grid);
+  for (const [x, z, w, d] of [[0,-20.5,42,1], [0,20.5,42,1], [-20.5,0,1,40], [20.5,0,1,40]])
+    outline(box(w, 4, d, mat(0x1a1440, 0.3), x, 2, z), 0xff33cc);
+  for (const [x, z, w, d, h] of BOXES)
+    outline(box(w * 2, h, d * 2, mat(0x12304a, 0.4), x, h / 2, z), 0x33ffff);
+
+  const robot = new THREE.Group(); scene.add(robot);
+  const body = mat(0xaa2266, 0.3), dark = mat(0x333344), eye = mat(0xffee33, 1);
+  box(0.9, 0.9, 0.5, body, 0, 1.25, 0, robot);
+  box(0.5, 0.4, 0.45, body, 0, 1.95, 0, robot);
+  box(0.4, 0.1, 0.05, eye, 0, 2, -0.25, robot);
+  box(0.25, 0.8, 0.3, dark, -0.25, 0.4, 0, robot);
+  box(0.25, 0.8, 0.3, dark, 0.25, 0.4, 0, robot);
+  box(0.2, 0.7, 0.25, dark, -0.6, 1.3, 0, robot);
+  box(0.2, 0.2, 0.9, dark, 0.6, 1.4, -0.3, robot);
+
+  const gun = new THREE.Group(); camera.add(gun);
+  box(0.12, 0.14, 0.55, mat(0x445566, 0.3), 0.28, -0.25, -0.65, gun);
+  box(0.04, 0.04, 0.4, mat(0x33ffff, 1), 0.28, -0.16, -0.7, gun);
+  const muzzle = box(0.12, 0.12, 0.05, new THREE.MeshBasicMaterial({ color: 0xffffaa }), 0.28, -0.23, -0.96, gun);
+
+  const tracer = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff5533 }));
+  tracer.frustumCulled = false; scene.add(tracer);
+
+  const map = $('map').getContext('2d');
+  function drawMap() {
+    const s = 160 / N, X = v => (v + HALF) * s;
+    map.clearRect(0, 0, 160, 160);
+    map.fillStyle = '#378';
+    for (const [x, z, w, d] of BOXES) map.fillRect(X(x - w), X(z - d), w * 2 * s, d * 2 * s);
+    for (const [e, c] of [[match.player, '#3f9'], [match.bot, '#f39']]) {
+      map.fillStyle = map.strokeStyle = c;
+      map.beginPath(); map.arc(X(e.x), X(e.z), 4, 0, 7); map.fill();
+      map.beginPath(); map.moveTo(X(e.x), X(e.z));
+      map.lineTo(X(e.x - Math.sin(e.yaw) * 2.5), X(e.z - Math.cos(e.yaw) * 2.5)); map.stroke();
+    }
+  }
+
+  let last = performance.now(), frames = 0, fpsTime = 0;
+  function frame(now) {
+    const real = (now - last) / 1000, dt = Math.min(real, 0.05);
+    last = now; frames++; fpsTime += real;
+    if (fpsTime >= 1) { $('fps').textContent = Math.round(frames / fpsTime) + ' FPS'; frames = 0; fpsTime = 0; }
+
+    if (screen === 'playing') {
+      const input = { up: keys.ArrowUp, down: keys.ArrowDown, left: keys.ArrowLeft, right: keys.ArrowRight,
+        shift: keys.ShiftLeft || keys.ShiftRight, shoot: keys.Space };
+      for (const e of step(match, input, dt)) {
+        if (e.type === 'shot') {
+          flash = 0.07; tone(700, 120, 0.12);
+          if (e.hit) { marker = 0.15; botFlash = 0.15; tone(1400, 900, 0.08, 'sine', 0.15); }
+        } else {
+          const b = match.bot, p = match.player, off = e.hit ? 0 : 1.2;
+          tracer.geometry.setFromPoints([new THREE.Vector3(b.x, 1.4, b.z), new THREE.Vector3(p.x + off, 1.2, p.z + off)]);
+          tracerT = 0.08; tone(300, 80, 0.15, 'sawtooth');
+          if (e.hit) { hurt = 0.35; tone(120, 50, 0.2, 'triangle', 0.2); }
+        }
+      }
+      if (match.winner) {
+        screen = 'ending'; endTimer = 1.3;
+        const notes = match.winner === 'player' ? [440, 554, 659, 880] : [440, 349, 294, 220];
+        notes.forEach((f, i) => tone(f, f, 0.2, 'square', 0.08, 0.2 + i * 0.18));
+      }
+    } else if (screen === 'ending') {
+      endTimer -= dt;
+      if (endTimer <= 0) finish();
+    }
+
+    if (screen !== 'paused') { flash -= dt; marker -= dt; hurt -= dt; botFlash -= dt; tracerT -= dt; }
+    const p = match.player, b = match.bot;
+    camera.position.set(p.x, 1.6, p.z); camera.rotation.y = p.yaw;
+    robot.position.set(b.x, 0, b.z);
+    robot.rotation.order = 'YXZ'; robot.rotation.y = b.yaw;
+    robot.rotation.x = b.hp > 0 ? 0 : Math.min(Math.PI / 2, robot.rotation.x + dt * 2.5);
+    robot.position.y = b.hp > 0 ? 0 : 0.25;
+    body.emissive.set(botFlash > 0 ? 0xffffff : 0xaa2266);
+    muzzle.visible = flash > 0;
+    gun.position.z = flash > 0 ? 0.05 : 0;
+    tracer.visible = tracerT > 0;
+    $('marker').style.opacity = marker > 0 ? 1 : 0;
+    $('hurt').style.opacity = Math.max(0, hurt);
+    $('youHp').textContent = p.hp; $('youFill').style.width = p.hp + '%';
+    $('foeHp').textContent = b.hp; $('foeFill').style.width = b.hp + '%';
+    drawMap();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  if (new URLSearchParams(location.search).has('test')) showTests(); else menu();
+}
+
+init().catch(err => {
+  console.error(err);
+  show('<h1>Could not start the game</h1><p>Check your internet connection and that your browser supports WebGL, then reload.</p>', []);
+});
+</script>
+</body>
+</html>

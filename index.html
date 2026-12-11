@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reimagining Delivery: workshop resources</title>
+<style>
+  :root { --ink:#111; --ink2:#55524c; --bg:#FBFAF7; --surface:#F1EFEA; --accent:#C28F2C; --accent-tx:#7A5A2E; --line:#E3E0D8; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#F7F5F0; --ink2:#B9B4AA; --bg:#111; --surface:#1C1B19; --accent-tx:#D4A24C; --line:#2E2C28; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  .eyebrow { color:var(--accent-tx); font-weight:600; font-size:14px; letter-spacing:.04em; }
+  h1 { font: 400 40px/1.1 Georgia, "Times New Roman", serif; margin: 6px 0 4px; }
+  h2 { font: 400 26px/1.2 Georgia, "Times New Roman", serif; margin: 40px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  p, li { color: var(--ink2); } strong { color: var(--ink); }
+  .prompt { position: relative; background: var(--surface); border-radius: 10px; padding: 16px 16px 14px; margin: 10px 0 18px; }
+  .prompt pre { margin: 0; white-space: pre-wrap; font: 15px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); }
+  .prompt .label { font: 600 12px/1 ui-monospace, Consolas, monospace; color: var(--accent-tx); letter-spacing:.08em; margin-bottom: 8px; display:flex; justify-content:space-between; align-items:center; }
+  button.copy { font: 600 13px/1 system-ui, sans-serif; border: 1px solid var(--accent); background: transparent; color: var(--accent-tx); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .decide { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin: 8px 0 18px; }
+  a { color: var(--accent-tx); }
+  .todo { background: #fff3cd; color:#5c4400; padding: 2px 6px; border-radius: 4px; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; } td { border-top: 1px solid var(--line); padding: 8px 6px; vertical-align: top; color: var(--ink2); }
+  footer { margin-top: 48px; font-size: 13px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Regional Scrum Gathering Karachi 2026</div>
+  <h1>Reimagining Delivery</h1>
+  <p>Agile delivery in the agentic AI era · Muhammad Arbab</p>
+  <p>Everything from the session: <a href="#experiment-1">the prompts</a>, <a href="#play">the games</a>, <a href="#repo">the repository and its checkpoints</a>, and <a href="#reading">further reading</a>.</p>
+  <p><strong>Use claude.ai or any AI chat app.</strong> If you hit a usage limit, pair with a neighbor. Don't paste work code, customer data or anything confidential.</p>
+
+  <h2 id="experiment-1">Experiment 1: the direct prompt</h2>
+  <p>Paste it. Send it. Add nothing.</p>
+  <div class="prompt"><div class="label">PROMPT 1 <button class="copy" type="button">Copy</button></div><pre>Build a website for a 3D first-person shooter game in an arena against one computer-controlled opponent. Use the arrow keys for movement and the spacebar to shoot. Make it playable directly in the browser.</pre></div>
+
+  <h2>Experiment 2: same intent, different process</h2>
+  <p><strong>Open a new chat.</strong></p>
+  <div class="prompt"><div class="label">PROMPT 2 · INTENT, THEN A SPEC <button class="copy" type="button">Copy</button></div><pre>This is my intent:
+
+Build a website for a 3D first-person shooter game in an arena against one computer-controlled opponent. Use the arrow keys for movement and the spacebar to shoot. Make it playable directly in the browser.
+
+Do not start development yet. First, please write a detailed specification, identify assumptions and open questions, and get my approval.</pre></div>
+  <p class="decide"><strong>You decide:</strong> read the spec. Challenge one assumption or answer one open question. For example: "Left and right should turn, not strafe."</p>
+  <div class="prompt"><div class="label">PROMPT 3 · A PLAN <button class="copy" type="button">Copy</button></div><pre>OK, the specification is approved. Do not start the build yet. First, please write a detailed implementation plan with measurable success criteria and a test strategy. Get my approval before proceeding.</pre></div>
+  <div class="prompt"><div class="label">PROMPT 4 · THE BUILD <button class="copy" type="button">Copy</button></div><pre>OK, the plan is approved. Please start the build. Implement the approved specification, perform the planned tests where possible, and report the results and any outstanding issues.</pre></div>
+
+  <h2>Experiment 3: independent QA</h2>
+  <p><strong>Open a new chat</strong>, so the reviewer didn't write the code. Paste this, then your approved spec, the plan's success criteria, and the game's code. The review can take a few minutes.</p>
+  <div class="prompt"><div class="label">PROMPT 5 · THE REVIEWER <button class="copy" type="button">Copy</button></div><pre>Act as an independent QA engineer. Review the supplied game implementation against its approved specification and success criteria.
+
+Identify functional defects, missing requirements and edge cases. Generate a concise test report.
+
+Clearly distinguish tests you actually executed from findings based on code inspection and tests requiring manual verification.</pre></div>
+  <p>Meanwhile, test it yourself: movement, the opponent, shooting (do walls block shots?), collisions, the end of a round, every acceptance criterion.</p>
+  <div class="prompt"><div class="label">PROMPT 5B · FIX AND RETEST (OPTIONAL) <button class="copy" type="button">Copy</button></div><pre>An independent review found these defects. Please fix the ones I accept below, retest what you can, and report what you executed versus what I need to check manually:
+&lt;paste the findings you accept&gt;</pre></div>
+
+  <h2 id="play">Play and compare</h2>
+  <table>
+    <tr><td><strong>Neon Arena</strong></td><td><a href="play/">Play in the browser</a>. Built through the full lifecycle in the workshop repository (change <code>0001-arena-fps</code>). Arrow keys to move, Space to fire. Build of commit <code>0ada93b</code>; the product owner's acceptance (G4) was still open when it was published.</td></tr>
+    <tr><td><strong>Today's two games</strong></td><td>Our rehearsal of the experiments: <a href="games/game_A_direct.html">the direct prompt</a> and <a href="games/game_B_spec_plan.html">spec, plan, build</a>. Same intent, different process.</td></tr>
+  </table>
+
+  <h2 id="repo">The workshop repository</h2>
+  <p><a href="https://github.com/arbabai/AISDLC-Example">github.com/arbabai/AISDLC-Example</a>: an AI-native delivery setup for Claude Code. Instructions, lifecycle skills, reviewer and verifier subagents, and a folder for every change.</p>
+  <table>
+    <tr><td><strong>Start here</strong></td><td><a href="https://github.com/arbabai/AISDLC-Example/tree/workshop-start"><code>workshop-start</code></a>: the empty starter</td></tr>
+    <tr><td><strong>The change</strong></td><td><a href="https://github.com/arbabai/AISDLC-Example/tree/workshop-delivery/changes/0001-arena-fps"><code>changes/0001-arena-fps/</code></a>: intent, spec, plan and the delivery record (decisions, deviations, review findings)</td></tr>
+    <tr><td><strong>Checkpoints</strong></td><td><a href="https://github.com/arbabai/AISDLC-Example/tree/checkpoint-intent">intent</a> · <a href="https://github.com/arbabai/AISDLC-Example/tree/checkpoint-spec">spec</a> · <a href="https://github.com/arbabai/AISDLC-Example/tree/checkpoint-plan">plan</a> · <a href="https://github.com/arbabai/AISDLC-Example/tree/checkpoint-build">build</a></td></tr>
+    <tr><td><strong>What each step added</strong></td><td><a href="https://github.com/arbabai/AISDLC-Example/compare/workshop-start...checkpoint-intent">start → intent</a> · <a href="https://github.com/arbabai/AISDLC-Example/compare/checkpoint-intent...checkpoint-spec">intent → spec</a> · <a href="https://github.com/arbabai/AISDLC-Example/compare/checkpoint-spec...checkpoint-plan">spec → plan</a> · <a href="https://github.com/arbabai/AISDLC-Example/compare/checkpoint-plan...checkpoint-build">plan → build</a> · <a href="https://github.com/arbabai/AISDLC-Example/compare/checkpoint-build...workshop-delivery">build → verification fixes</a></td></tr>
+    <tr><td><strong>Size the process</strong></td><td><a href="https://github.com/arbabai/AISDLC-Example/blob/workshop-delivery/docs/process/governance.md">Change tiers</a>: not every change needs every gate</td></tr>
+    <tr><td><strong>Who does what</strong></td><td><a href="https://github.com/arbabai/AISDLC-Example/blob/workshop-delivery/docs/process/collaboration.md">Roles, skills and subagents</a>, and what stays human</td></tr>
+  </table>
+
+  <h2>Keep in touch</h2>
+  <table>
+    <tr><td><strong>My article</strong></td><td><a href="https://www.linkedin.com/pulse/agentic-coding-real-heres-mental-model-every-leader-engineer-arbab-engsc">Agentic Coding Is Real: Here's the Mental Model Every Leader and Engineer Needs</a></td></tr>
+    <tr><td><strong>Writing</strong></td><td><a href="https://buildingagenticai.com">BuildingAgenticAI.com</a></td></tr>
+    <tr><td><strong>Connect</strong></td><td><a href="https://www.linkedin.com/in/arbab/">linkedin.com/in/arbab</a></td></tr>
+  </table>
+
+  <h2 id="reading">Further reading</h2>
+  <ul>
+    <li>Anthropic, <a href="https://claude.com/resources/articles/the-ai-native-sdlc-playbook">The AI-native SDLC playbook</a> (Aug 21, 2026)</li>
+    <li>Anthropic, <a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a> (Nov 26, 2025)</li>
+    <li>Claude Code docs: <a href="https://code.claude.com/docs/en/best-practices">best practices</a> · <a href="https://code.claude.com/docs/en/memory">CLAUDE.md and memory</a></li>
+    <li><a href="https://scrumguides.org/">The Scrum Guide</a> (2020)</li>
+    <li>DORA, <a href="https://dora.dev/">State of AI-assisted Software Development</a> (2025)</li>
+  </ul>
+
+  <footer>
+    <p>Fictional game, made for this workshop. The repository's folder layout is our convention, adapted from Anthropic's published guidance; it's not an Anthropic standard.</p>
+  </footer>
+</main>
+<script>
+  document.querySelectorAll("button.copy").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const t = b.closest(".prompt").querySelector("pre").innerText;
+      try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; }
+      catch (e) { const r = document.createRange(); r.selectNodeContents(b.closest(".prompt").querySelector("pre"));
+                  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Selected: press Ctrl+C"; }
+      setTimeout(() => (b.textContent = "Copy"), 2000);
+    });
+  });
+</script>
+</body>
+</html>
