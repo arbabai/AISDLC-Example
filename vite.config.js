@@ -9,6 +9,9 @@ export default defineConfig({
     outDir: "../dist",
     emptyOutDir: true,
     sourcemap: false,
+    // One bundle containing Three.js is expected (about 560 KiB). The binding budget is
+    // AC-29's 1 MB total, enforced by `npm run check:bundle`, so only warn above 800 kB.
+    chunkSizeWarningLimit: 800,
   },
-  server: { open: true },
+  server: { open: true, port: 5173 },
 });

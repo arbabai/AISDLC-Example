@@ -3,10 +3,95 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Arena FPS</title>
+    <meta name="description" content="Neon Arena: a 3D first-person arena shooter in your browser. One player, one bot, last one standing." />
+    <title>Neon Arena</title>
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <p>Arena FPS: work in progress.</p>
+    <main id="game" aria-label="Neon Arena game">
+      <div id="view" aria-hidden="true"></div>
+
+      <div id="vignette" aria-hidden="true"></div>
+
+      <div id="hud" hidden>
+        <div class="panel hud-health" id="player-panel">
+          <span class="label">You</span>
+          <div class="bar" aria-hidden="true"><div class="fill player" id="player-bar"></div></div>
+          <span class="num" id="player-hp">100</span>
+        </div>
+        <div class="panel hud-bot" id="bot-panel">
+          <span class="label">Bot</span>
+          <div class="bar" aria-hidden="true"><div class="fill bot" id="bot-bar"></div></div>
+          <span class="num" id="bot-hp">100</span>
+        </div>
+        <div class="panel hud-ammo">
+          <span class="label">Ammo</span>
+          <span class="num" id="ammo">8</span><span class="dim" id="ammo-max">/ 8</span>
+          <span class="reload" id="reload-state" hidden>Reloading…</span>
+        </div>
+        <div class="panel hud-hint">
+          <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+          <span><kbd>←</kbd><kbd>→</kbd> turn</span>
+          <span><kbd>Space</kbd> fire</span>
+          <span><kbd>R</kbd> reload</span>
+          <span><kbd>Esc</kbd> pause</span>
+          <span><kbd>M</kbd> sound: <b id="mute-state">on</b></span>
+        </div>
+        <div id="crosshair" aria-hidden="true"></div>
+        <div id="hitmarker" aria-hidden="true"></div>
+        <div id="damage-indicator" aria-hidden="true"><div class="arc"></div></div>
+      </div>
+
+      <section id="start-screen" class="overlay" aria-labelledby="start-title">
+        <div class="card">
+          <h1 id="start-title">Neon <span>Arena</span></h1>
+          <p class="tagline">One arena. One bot. Last one standing.</p>
+          <ul class="controls">
+            <li><span><kbd>↑</kbd> <kbd>↓</kbd></span> Move forward / back</li>
+            <li><span><kbd>←</kbd> <kbd>→</kbd></span> Turn left / right</li>
+            <li><span><kbd>Space</kbd></span> Fire (hold for automatic fire)</li>
+            <li><span><kbd>R</kbd></span> Reload (also automatic when empty)</li>
+            <li><span><kbd>Esc</kbd> / <kbd>P</kbd></span> Pause</li>
+            <li><span><kbd>M</kbd></span> Sound on / off</li>
+          </ul>
+          <p class="tip">Use cover. The bot needs a moment to react when it spots you. Green crystals restore health.</p>
+          <button type="button" id="start-button" class="primary">Start <kbd>Enter</kbd></button>
+        </div>
+      </section>
+
+      <section id="pause-screen" class="overlay" aria-labelledby="pause-title" hidden>
+        <div class="card">
+          <h2 id="pause-title">Paused</h2>
+          <ul class="controls">
+            <li><span><kbd>↑</kbd> <kbd>↓</kbd></span> Move forward / back</li>
+            <li><span><kbd>←</kbd> <kbd>→</kbd></span> Turn left / right</li>
+            <li><span><kbd>Space</kbd></span> Fire</li>
+            <li><span><kbd>R</kbd></span> Reload</li>
+            <li><span><kbd>M</kbd></span> Sound on / off</li>
+          </ul>
+          <p class="prompt">Press <kbd>Esc</kbd>, <kbd>P</kbd> or <kbd>Enter</kbd> to resume</p>
+        </div>
+      </section>
+
+      <section id="result-screen" class="overlay" aria-labelledby="result-title" hidden>
+        <div class="card">
+          <h2 id="result-title">You win</h2>
+          <p id="result-detail" class="tagline"></p>
+          <button type="button" id="restart-button" class="primary">Play again <kbd>Enter</kbd></button>
+        </div>
+      </section>
+
+      <section id="nowebgl-screen" class="overlay" aria-labelledby="nowebgl-title" hidden>
+        <div class="card">
+          <h2 id="nowebgl-title">3D graphics are not available</h2>
+          <p>Neon Arena needs WebGL, which your browser or device has turned off or does not support.</p>
+          <p>Try a current version of Chrome, Edge or Firefox, and check that hardware acceleration is enabled in the browser settings.</p>
+        </div>
+      </section>
+
+      <div id="announcer" class="visually-hidden" role="status" aria-live="assertive"></div>
+      <div id="perf" class="panel" hidden></div>
+    </main>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
