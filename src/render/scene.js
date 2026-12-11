@@ -30,6 +30,7 @@ import {
 } from "three";
 import { EYE_HEIGHT } from "../game/constants.js";
 import { normalizeAngle } from "../game/geometry.js";
+import { createFlashLimiter } from "../ui/flash-limit.js";
 
 const COLORS = {
   background: 0x070b18,
@@ -143,7 +144,16 @@ function buildBot() {
   glow.position.y = 1.2;
   group.add(glow);
 
-  return { group, body, bodyMaterial, ring };
+  // Muzzle flash at the tip of the bot's gun (FR-14: a flash when anyone fires).
+  const flash = new Mesh(
+    new OctahedronGeometry(0.16),
+    new MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: 0.95, toneMapped: false }),
+  );
+  flash.position.set(0.48, 1.05, -0.8);
+  flash.visible = false;
+  group.add(flash);
+
+  return { group, body, bodyMaterial, ring, flash };
 }
 
 function buildPickup() {
@@ -239,9 +249,17 @@ export function createView(container, arena) {
   camera.add(weapon.group);
 
   let botFlash = 0;
+  let botMuzzle = 0;
   let muzzle = 0;
   let recoil = 0;
   let bobPhase = 0;
+  // Flashing effects are limited to 3 per second each (NFR-5); recoil and tracers still
+  // show every shot, so feedback stays continuous without strobing.
+  const limit = {
+    muzzle: createFlashLimiter(),
+    botMuzzle: createFlashLimiter(),
+    botHit: createFlashLimiter(),
+  };
 
   function resize() {
     const w = container.clientWidth || window.innerWidth;
@@ -258,14 +276,21 @@ export function createView(container, arena) {
     scene,
     camera,
 
-    /** React to simulation events with visual feedback (FR-14). */
-    onEvent(e) {
+    /** React to simulation events with visual feedback (FR-14). `time` is the match time in seconds. */
+    onEvent(e, time) {
       if (e.type === "shot" && e.by === "player") {
-        muzzle = 0.06;
         recoil = 1;
+        if (limit.muzzle.allow(time)) muzzle = 0.06;
+      } else if (e.type === "shot" && e.by === "bot") {
+        if (limit.botMuzzle.allow(time)) botMuzzle = 0.07;
       } else if (e.type === "hit" && e.target === "bot") {
-        botFlash = 0.12;
+        if (limit.botHit.allow(time)) botFlash = 0.12;
       }
+    },
+
+    /** Advances the walking bob by the distance moved in one simulation step (not per frame). */
+    addStride(distance) {
+      bobPhase += distance * 2.2;
     },
 
     setShadows(enabled) {
@@ -284,8 +309,6 @@ export function createView(container, arena) {
       const { player, bot: b } = match;
       const px = lerp(prev.px, player.x, alpha);
       const pz = lerp(prev.pz, player.z, alpha);
-      const moved = Math.hypot(player.x - prev.px, player.z - prev.pz);
-      bobPhase += moved * 2.2;
       camera.position.set(px, EYE_HEIGHT + Math.sin(bobPhase) * 0.035, pz);
       camera.rotation.y = lerpAngle(prev.pyaw, player.yaw, alpha);
 
@@ -298,6 +321,9 @@ export function createView(container, arena) {
       botFlash = Math.max(0, botFlash - dt);
       bot.bodyMaterial.emissive.setHex(botFlash > 0 ? 0xffffff : 0x5a1d00);
       bot.bodyMaterial.emissiveIntensity = botFlash > 0 ? 0.9 : 1;
+      botMuzzle = Math.max(0, botMuzzle - dt);
+      bot.flash.visible = botMuzzle > 0;
+      bot.flash.rotation.z = time * 40;
 
       match.pickups.forEach((p, i) => {
         const view = pickups[i];

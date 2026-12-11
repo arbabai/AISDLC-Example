@@ -3,6 +3,7 @@
 // and result screens. Result text is also announced in a live region (NFR-5).
 
 import { BOT, PLAYER, WEAPON } from "../game/constants.js";
+import { createFlashLimiter } from "./flash-limit.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,6 +39,7 @@ export function createHud() {
   el.ammoMax.textContent = `/ ${WEAPON.magazine}`;
   let phase = null;
   let indicatorTimer = 0;
+  const hitmarkerLimit = createFlashLimiter(); // at most 3 per second (NFR-5)
   const last = {};
 
   function setText(key, node, value) {
@@ -88,8 +90,8 @@ export function createHud() {
       el.mute.textContent = muted ? "off" : "on";
     },
 
-    onEvent(e) {
-      if (e.type === "hit" && e.target === "bot") retrigger(el.hitmarker, "show");
+    onEvent(e, time) {
+      if (e.type === "hit" && e.target === "bot" && hitmarkerLimit.allow(time)) retrigger(el.hitmarker, "show");
       if (e.type === "hurt") {
         if (e.flash) retrigger(el.vignette, "flash");
         // The indicator points at the bot; positive bearing means "to the left",

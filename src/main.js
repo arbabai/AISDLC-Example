@@ -95,9 +95,9 @@ function start() {
 
   function dispatch(events) {
     for (const e of events) {
-      view.onEvent(e);
+      view.onEvent(e, match.time);
       effects.onEvent(e);
-      hud.onEvent(e);
+      hud.onEvent(e, match.time);
       const sound = soundForEvent(e);
       if (sound) sfx.play(sound);
     }
@@ -131,6 +131,7 @@ function start() {
       while (accumulator >= SIM_DT && match.phase === "playing") {
         prev = pose(match);
         dispatch(step(match, readControls(input), SIM_DT));
+        view.addStride(Math.hypot(match.player.x - prev.px, match.player.z - prev.pz));
         consumeLatches(input);
         accumulator -= SIM_DT;
       }
