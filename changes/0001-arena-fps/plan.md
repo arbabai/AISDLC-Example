@@ -155,6 +155,7 @@ Starting values for the tuning constants (D-1). Step 7 tunes them until AC-16 an
 | AC-39 | `sfx.test.js` "AC-39: no audio context, no throw" | Automated |
 | AC-40 | `bot.test.js` "AC-40: stuck bot picks new target" | Automated |
 | AC-41 | `pickups.test.js` "AC-41: player wins a simultaneous pickup" | Automated |
+| AC-42 | `bot.test.js` "AC-42: a bot shot from behind turns and searches, and holds fire until it detects the player and reacts" (added with spec v1.1) | Automated |
 
 **Quality checks to register** in `scripts/quality-checks.json` (they run in the Stop hook and in CI):
 

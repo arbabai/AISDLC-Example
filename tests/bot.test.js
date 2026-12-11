@@ -168,3 +168,36 @@ describe("combat between player and bot", () => {
     expect(events.some((e) => e.type === "win")).toBe(false);
   });
 });
+
+describe("bot reaction to being shot (spec v1.1, D-6)", () => {
+  it("AC-42: a bot shot from behind turns and searches, and holds fire until it detects the player and reacts", () => {
+    const m = started();
+    Object.assign(m.player, { x: -15, z: 10 });
+    Object.assign(m.bot, { x: -15, z: 2, yaw: 0, state: "patrol" }); // facing north, away from the player
+    m.bot.target = { x: -15, z: -14 }; // walking away
+    m.player.yaw = yawTowards(m.player, m.bot);
+    const events = step(m, { ...IDLE, fire: true }, SIM_DT);
+    expect(events.some((e) => e.type === "hit" && e.target === "bot")).toBe(true);
+    // It reacts at once: it turns to the shooter and goes to investigate.
+    expect(m.bot.state === "search" || m.bot.state === "chase").toBe(true);
+    expect(distance(m.bot.lastKnown, m.player)).toBeLessThan(0.5);
+    // It may not fire before detecting the player and waiting out the reaction delay.
+    let firstShot = null;
+    let detectedAt = null;
+    for (let i = 0; i < 3 / SIM_DT && firstShot === null; i++) {
+      for (const e of step(m, IDLE, SIM_DT)) if (e.type === "shot" && e.by === "bot") firstShot = m.time;
+      if (detectedAt === null && m.bot.state === "chase") detectedAt = m.time;
+    }
+    expect(detectedAt).not.toBeNull();
+    expect(firstShot).not.toBeNull();
+    expect(firstShot - detectedAt).toBeGreaterThanOrEqual(BOT.reactionDelay - 2 * SIM_DT);
+
+    // Without being shot, the same bot keeps walking away and never notices the player.
+    const calm = started();
+    Object.assign(calm.player, { x: -15, z: 10 });
+    Object.assign(calm.bot, { x: -15, z: 2, yaw: 0, state: "patrol" });
+    calm.bot.target = { x: -15, z: -14 };
+    for (let i = 0; i < 30; i++) step(calm, IDLE, SIM_DT);
+    expect(calm.bot.state).toBe("patrol");
+  });
+});

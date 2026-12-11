@@ -39,6 +39,8 @@
 | 2026-12-11 | Plan approved. ADR-0001 and ADR-0002 Accepted. Harness changes approved (quality-checks.json, CI npm ci, CLAUDE.md commands). Refinements: npm ci as the install command; balance simulations use the real game logic; focus on visuals, smoothness and controls for a live demo; verification.md separates evidence types; no scope or dependency growth | G3 | Muhammad Arbab |
 | 2026-12-11 | Tag `checkpoint-plan` approved | Workshop checkpoint | Muhammad Arbab |
 | 2026-12-11 | Balance tuning (step 7, within D-1): bot aimSpread 0.083 → 0.09. Other plan start values kept. Final: player move 6 m/s, turn 2.4 rad/s, fire 0.2 s, damage 10, magazine 8, reload 1.5 s; bot move 4 m/s, strafe 3 m/s, view cone 120°, reaction 0.6 s, fire 0.3 s, damage 15, aim spread ±0.09 rad, hit radius 0.8 m, search 4 s, stuck 1.5 s, low health 40; pickup +35, respawn 15 s | Sweep of 6 configs: centred AC-16 (hit 0.51 at 12 m) while AC-17 holds (win 0.90, mean health on win 39.2). Slightly kinder to a human keyboard aimer | Claude (within approved D-1 tuning; product owner playtest decides at G4) |
+| 2026-12-11 | Tag `checkpoint-build` approved and created on 32bc3c3 | Workshop checkpoint | Muhammad Arbab |
+| 2026-12-11 | Build deviations D-B4 (bot alerted when shot) and D-B5 (pickup not used at full health) accepted. Spec bumped to v1.1: FR-8, FR-15 and AC-22 updated; AC-42 added; spec §10 D-6 and D-7 | Traceability for the accepted behaviour | Muhammad Arbab (product owner) |
 
 ## Implementation log
 
@@ -56,6 +58,7 @@
 | 2026-12-11 | 10 Lightweight and safety checks | tests/static.test.js (AC-34: green at first run because the code already complied; kept as a regression guard), src/perf.js and its tests (average fps, p95), the ?perf readout and automatic shadow fallback (p95 > 25 ms after a 5 s warm-up). Bundle check already registered in step 1 (AC-29) | run-checks: 4/4 PASS (38 tests). Browser ?perf indication (not the formal AC-27 check): 60.0 fps average, p95 17.0 ms, 1536×826 @1.25x, shadows on | 64a83a6 |
 | 2026-12-11 | 11 Run docs | README 'Play the game' section (npm ci, npm start, controls, commands, ?perf), checkpoint statuses updated; CLAUDE.md Project commands; src/README.md and tests/README.md; changes/0001-arena-fps/manual-checks.md (M-1 to M-11) | run-checks: 4/4 PASS (38 tests) | ec40f0d |
 | 2026-12-11 | Build complete | Clean `npm ci` from the lockfile, then the full checks. The first `npm ci` failed with EPERM because the Vite dev server started for browser checks held a lock on the Rolldown native binary on Windows; after stopping that process it succeeded | `npm ci`: 0 vulnerabilities. run-checks: 4/4 PASS (harness, 38 tests in 12 files, build, bundle 560 KiB) | ec40f0d |
+| 2026-12-11 | Post-build traceability | Spec v1.1, plan traceability row for AC-42, new AC-42 test. It passed at first run because the behaviour already existed; verified as meaningful by temporarily removing `alert(bot, player)` in match.js (test failed), then restoring it | `npx vitest run`: 39/39 PASS; mutation run: AC-42 FAIL as expected | see commit |
 
 ## Deviations from the approved spec or plan
 
@@ -66,13 +69,14 @@ None to the approved spec's scope. These implementation details differ from or g
 | D-B1 | Added `vitest.config.js` (not in the plan file list) | Vite's root is `src/` while tests live in `tests/`. Vitest gives a separate config priority (checked in the Vitest 5 docs) | Build config only |
 | D-B2 | Added `src/perf.js` and `tests/perf.test.js` (not in the plan file list) | Keeps the `?perf` readout and the shadow fallback statistics pure and testable | Tooling for AC-27, no gameplay change |
 | D-B3 | HUD and overlays (`src/ui/hud.js`) were built in step 8 instead of step 9 | Needed for a playable browser check in step 8 | Order only |
-| D-B4 | When shot while not chasing, the bot turns and searches towards the shooter (`alert` in `bot.js`) | Without it the bot ignores being shot from behind, which feels broken. It's a detail of FR-8 behaviour, not a new feature | Product owner to confirm at G4 |
-| D-B5 | A pickup is not used up by someone at full health | AC-22 only requires health to stay at 100; leaving the pickup available is the common convention | Product owner to confirm at G4 |
+| D-B4 | When shot while not chasing, the bot turns and searches towards the shooter (`alert` in `bot.js`) | Without it the bot ignores being shot from behind, which feels broken. It's a detail of FR-8 behaviour, not a new feature | **Accepted** by the product owner on 2026-12-11. Spec v1.1 (FR-8, AC-42, D-6) |
+| D-B5 | A pickup is not used up by someone at full health | AC-22 only requires health to stay at 100; leaving the pickup available is the common convention | **Accepted** by the product owner on 2026-12-11. Spec v1.1 (FR-15, AC-22, D-7) |
+| D-B7 | Spec v1.0 → v1.1 after the build: FR-8, FR-15 and AC-22 reworded; AC-42 added (test in `tests/bot.test.js`; a mutation check, with the `alert` call removed, makes it fail); plan §5 traceability row added | Product owner accepted D-B4 and D-B5 | Agreed by Muhammad Arbab, 2026-12-11 |
 | D-B6 | Vite `chunkSizeWarningLimit: 800` and dev port 5173 | Silences a warning for the expected single Three.js bundle. AC-29's 1 MB check remains the binding budget | None |
 
 ## Continuation note
 
-G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. G2 approved v1.0 and tagged `checkpoint-spec`. Build complete on 2026-12-11: plan steps 1–11 are committed (745c495 to ec40f0d), and run-checks passes 4/4 after a clean `npm ci`. Next: /sdlc-verify 0001 (independent-reviewer + verifier). Then run the manual checks in `manual-checks.md`; the product owner playtest (M-10) is needed for AC-31. Browser observations so far, by Claude via Chrome automation and NOT independent verification: start screen, start, move, fire, hits on the player, auto reload, pause/resume, mute toggle, ?perf at 60 fps / p95 17 ms at 1536×826, no console errors. Gotchas: on Windows, stop any running `npm start` / Vite server before `npm ci` (an EPERM lock on the Rolldown binary). D-B4 and D-B5 need a product owner decision at G4.
+G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. G2 approved v1.0 and tagged `checkpoint-spec`. Build complete on 2026-12-11: plan steps 1–11 are committed (745c495 to ec40f0d), and run-checks passes 4/4 after a clean `npm ci`. Next: /sdlc-verify 0001 (independent-reviewer + verifier). Then run the manual checks in `manual-checks.md`; the product owner playtest (M-10) is needed for AC-31. Browser observations so far, by Claude via Chrome automation and NOT independent verification: start screen, start, move, fire, hits on the player, auto reload, pause/resume, mute toggle, ?perf at 60 fps / p95 17 ms at 1536×826, no console errors. Gotchas: on Windows, stop any running `npm start` / Vite server before `npm ci` (an EPERM lock on the Rolldown binary). D-B4 and D-B5 were accepted (spec v1.1, AC-42).
 
 ## Release notes
 

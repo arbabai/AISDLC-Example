@@ -4,7 +4,7 @@
 > **Status:** Approved <!-- Draft | In review | Approved | Superseded -->
 > **Intent:** [intent.md](intent.md) · **Tier:** 2
 > **Author:** Claude Code with Muhammad Arbab · **Approver:** Muhammad Arbab (product owner)
-> **Version:** 1.0 · **Updated:** 2026-12-11
+> **Version:** 1.1 · **Updated:** 2026-12-11 (v1.1: D-6 and D-7 accepted at build review; see `record.md` Deviations)
 
 ## 1. Summary
 
@@ -31,14 +31,14 @@ The start screen, pause, ammo and reload, and health pickups **extend intent §5
 | FR-5 | Space fires the weapon along the crosshair (instant hit; the first obstacle or bot along the ray takes it). Holding Space fires repeatedly at a fixed maximum fire rate. | Must |
 | FR-6 | The weapon has a limited magazine. A reload **starts automatically when the last round is fired**, and pressing R starts a reload early. The player can't fire while reloading or with an empty magazine. R does nothing when the magazine is full or a reload is already running. | Must |
 | FR-7 | The player and the bot each have health (max 100). A hit reduces the target's health, and health never goes below 0. | Must |
-| FR-8 | One bot opponent patrols the arena. It **detects** the player when the player is inside the bot's 120° field of view and not blocked by an obstacle (no range limit inside the arena). Once it has detected the player, it chases and strafes and shoots at the player. When line of sight is lost, it goes to the player's last known position, searches for a fixed search duration, then returns to patrolling. | Must |
+| FR-8 | One bot opponent patrols the arena. It **detects** the player when the player is inside the bot's 120° field of view and not blocked by an obstacle (no range limit inside the arena). Once it has detected the player, it chases and strafes and shoots at the player. When line of sight is lost, it goes to the player's last known position, searches for a fixed search duration, then returns to patrolling. If it's shot while not chasing, it turns towards the shooter and searches the shooter's position (D-6). | Must |
 | FR-9 | The bot is beatable: its aim is imperfect, it waits a reaction delay before its first shot after detection, and its fire rate is limited. There is one fixed difficulty level. | Must |
 | FR-10 | When either side's health reaches 0, the match ends and a result screen shows win or lose. Enter restarts with full health, a full magazine, the spawn positions and all pickups available. | Must |
 | FR-11 | A start screen shows the title and the controls. The match doesn't start (nothing moves or shoots) until the player starts it. | Must |
 | FR-12 | Esc or P toggles pause. The game also pauses automatically when the page loses focus or visibility. While paused, the simulation is frozen and the controls are shown. | Must |
 | FR-13 | During a match, the HUD shows the player's health, the bot's health, ammo (magazine count and a reload state), a crosshair, a short control hint and the mute state. | Must |
 | FR-14 | Combat feedback: a muzzle flash and tracer when anyone fires, a hit marker when the player hits the bot, a red vignette when the player is hurt, and a direction indicator pointing towards the bot when it hits the player. | Must |
-| FR-15 | Health pickups sit at fixed places in the arena. Touching one restores health (capped at max) and hides it, and it reappears after a respawn delay. The player and the bot can both collect them. The bot heads for a visible pickup only when its health is low and it isn't currently engaging the player; otherwise it collects them only in passing. | Must |
+| FR-15 | Health pickups sit at fixed places in the arena. Touching one restores health (capped at max) and hides it, and it reappears after a respawn delay. The player and the bot can both collect them. The bot heads for a visible pickup only when its health is low and it isn't currently engaging the player; otherwise it collects them only in passing. Someone already at full health doesn't use up a pickup (D-7). | Must |
 | FR-16 | Simple sound effects are generated in the browser (no audio files): shot, hit, hurt, pickup, reload, win and lose. M toggles mute. | Must |
 | FR-17 | While the game page has focus, arrow keys and Space don't scroll or otherwise affect the page. | Must |
 | FR-18 | If the browser can't render 3D, the page shows a clear explanatory message instead of a blank screen. | Must |
@@ -85,7 +85,7 @@ Tests reference these IDs (for example a test named `AC-5: ...`). "Manual" means
 | AC-19 | The result screen is shown | Enter is pressed | A new match starts with both healths at 100, a full magazine, the spawn positions and all pickups available | FR-10 |
 | AC-20 | A running match | Esc or P is pressed, or the page is hidden or loses focus | The simulation freezes (no movement, shots or timers advance) and the pause screen shows the controls. Esc, P or Enter resumes | FR-12 |
 | AC-21 | Player health below max and a pickup available | The player touches the pickup | Health rises by the pickup amount, capped at 100. The pickup disappears and reappears after the respawn delay. The same applies when the bot touches it | FR-15 |
-| AC-22 | The player at full health | The player touches a pickup | Health stays at 100 | FR-15 |
+| AC-22 | The player at full health | The player touches a pickup | Health stays at 100, and the pickup stays available (D-7) | FR-15 |
 | AC-23 | A running match | A shot, hit, hurt, pickup, reload or match end happens | The matching sound plays (Manual). M mutes all sound and the HUD shows the muted state, and M again unmutes (state toggle tested in logic) | FR-16, FR-13 |
 | AC-24 | The game page has focus | Arrow keys or Space are pressed | The page doesn't scroll (the default action is prevented) | FR-17 |
 | AC-25 | A running match | The bot hits the player, including from outside the view | A red vignette and a direction indicator pointing towards the bot are shown (direction tested in logic + Manual). The vignette triggers at most 3 times per second | FR-14, NFR-5 |
@@ -105,6 +105,7 @@ Tests reference these IDs (for example a test named `AC-5: ...`). "Manual" means
 | AC-39 | Audio unavailable or blocked | A match is played | The game works normally without sound, with no uncaught error (logic test with audio absent) | FR-16 |
 | AC-40 | A bot that makes no progress towards its patrol target for the stuck timeout | Simulated time passes | It picks a new patrol target | FR-8 |
 | AC-41 | Both the player and the bot overlap the same pickup in one step | The step is processed | Only the player receives it (D-3) | FR-15 |
+| AC-42 | A patrolling bot facing away from the player, with clear line of sight between them | The player shoots and hits it | The bot switches to searching the shooter's position and turns towards them. It fires only after it has detected the player and its reaction delay has passed (D-6) | FR-8, FR-9 |
 
 ## 6. Out of scope
 
@@ -151,6 +152,8 @@ New product, no existing behaviour. This change establishes the first stack (cho
 | D-2 | If both sides die in the same step, the player loses. | Approved by the product owner at G2 | 2026-12-11 |
 | D-3 | If both touch a pickup in the same step, the player gets it. | Approved by the product owner at G2 | 2026-12-11 |
 | D-4 | Performance is measured by average fps plus the 95th-percentile frame time, not by the single worst frame (NFR-1, AC-27). | Product owner refinement at G2 | 2026-12-11 |
+| D-6 | When the bot is shot while not chasing, it turns and searches towards the shooter (build deviation D-B4). | Accepted by the product owner after the build | 2026-12-11 |
+| D-7 | A pickup isn't used up by someone at full health (build deviation D-B5). | Accepted by the product owner after the build | 2026-12-11 |
 | D-5 | No further expansion of functional scope. Favour an enjoyable, visually engaging, smooth game without unnecessary engineering complexity. | Product owner direction at G2 | 2026-12-11 |
 
 ## 11. Independent spec review (Tier 2; optional for Tier 1)
