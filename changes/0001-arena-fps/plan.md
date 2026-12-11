@@ -2,7 +2,7 @@
 
 > **Stage:** Build (planning) · **Gate:** G3 Plan approved
 > **Status:** Approved <!-- Draft | Approved | Superseded -->
-> **Spec:** [spec.md](spec.md) (version 1.0) · **Tier:** 2
+> **Spec:** [spec.md](spec.md) (version 1.1) · **Tier:** 2 · **Plan version:** 1.1 (v1.1: traceability updated after the build and verification; see `record.md` Deviations D-B7, D-B8)
 > **Author:** Claude Code (plan mode) · **Approver:** Muhammad Arbab (tech lead / architect role for this workshop)
 > **Updated:** 2026-12-11
 
@@ -61,6 +61,7 @@ The stack is plain JS, Three.js, Vite and Vitest (ADR-0001). Participants run **
 | `src/render/effects.js` | add | Tracers, muzzle flash, hit sparks, weapon recoil (event-driven) |
 | `src/ui/hud.js` | add | HUD values, overlays, hit marker, damage-direction indicator, vignette, live region, `?perf` frame-time readout |
 | `src/audio/sfx.js` | add | WebAudio synthesised sounds, mute toggle, safe no-op when audio is unavailable |
+| `src/ui/flash-limit.js`, `src/perf.js`, `vitest.config.js`, `src/README.md`, `tests/README.md` | add (v1.1) | Added during build and verification: flash rate limit (NFR-5), frame statistics, Vitest config, folder READMEs (record D-B1, D-B2, D-B8) |
 | `tests/*.test.js` | add | Unit and scenario tests named by AC ID (§5) |
 | `tests/static.test.js` | add | AC-34: no `eval`, `new Function` or remote `import`, and the direct dependencies match the plan |
 | `tests/bundle-check.mjs` | add | AC-29: measures `dist/` (excluding `*.map`) and scans for runtime loads of external URLs |
@@ -138,7 +139,7 @@ Starting values for the tuning constants (D-1). Step 7 tunes them until AC-16 an
 | AC-22 | `pickups.test.js` "AC-22: full health stays 100" | Automated |
 | AC-23 | `sfx.test.js` "AC-23: mute toggles" + M-4 sounds audible | Automated + Manual |
 | AC-24 | `input.test.js` "AC-24: game keys prevent default" | Automated |
-| AC-25 | `match.test.js` "AC-25: vignette rate limit and damage direction" + M-5 visual | Automated + Manual |
+| AC-25 | `bot.test.js` "AC-25: hurt events carry the direction to the bot, and the vignette flashes at most 3 times per second" + `flash-limit.test.js` (all flashing effects, NFR-5) + M-5 visual | Automated + Manual |
 | AC-26 | M-6 resize at three sizes | Manual |
 | AC-27 | M-7 `?perf` readout, 60 s after warm-up | Manual |
 | AC-28 | M-8 AC-31 script in Chrome, Edge and Firefox | Manual |
@@ -148,7 +149,7 @@ Starting values for the tuning constants (D-1). Step 7 tunes them until AC-16 an
 | AC-32 | `arena.test.js` "AC-32: enclosed, ≥ 4 cover blocks, spawns without line of sight, eye height" + M-2 | Automated + Manual |
 | AC-33 | The whole `npm test` run in Node with no DOM or GPU (Vitest `environment: node`) | Automated |
 | AC-34 | `static.test.js` "AC-34: no eval, new Function or remote import; dependencies as planned" | Automated |
-| AC-35 | `match.test.js` "AC-35: simultaneous death means the player loses" | Automated |
+| AC-35 | `bot.test.js` "AC-35: when both sides take lethal damage in the same step, the player loses" | Automated |
 | AC-36 | `movement.test.js` "AC-36: long frame does not tunnel" | Automated |
 | AC-37 | `input.test.js` "AC-37: keys released while paused are not stuck" | Automated |
 | AC-38 | M-11 WebGL disabled; message shown | Manual |
