@@ -7,9 +7,9 @@
 
 | Field | Value |
 |---|---|
-| Current stage | Build (waiting for the human to start it) |
-| Next action | Human runs `/sdlc-build 0001` |
-| Waiting on | Human to start the build |
+| Current stage | Verify |
+| Next action | Run /sdlc-verify 0001 (after the human decides on the `checkpoint-build` tag) |
+| Waiting on | Human: approve `checkpoint-build` tag; start verification |
 | Branch | workshop-delivery |
 | Last updated | 2026-12-11 |
 
@@ -45,24 +45,34 @@
 | Date | Plan step | What was done | Checks run (result) | Commit |
 |---|---|---|---|---|
 | 2026-12-11 | 1 Scaffold | package.json (three 0.187.0; vite 8.4.2 and vitest 5.1.2 as dev), vite/vitest configs, smoke test, bundle check, quality checks, CI npm ci | run-checks: 4/4 PASS | 745c495 |
-| 2026-12-11 | 2 Arena, geometry, movement | constants, geometry (collision, rays, LOS), arena layout, player movement. Tests AC-4, 5, 6, 32, 36 red, then green | run-checks: 4/4 PASS (6 tests) | see next commit |
-| 2026-12-11 | 3 Weapon and damage | weapon.js: fire rate, magazine, auto/manual reload, instant-hit castShot, damage clamp. Tests AC-7 (logic), 8, 9, 10, 11, 12 red, then green | run-checks: 4/4 PASS (12 tests) | see next commit |
-| 2026-12-11 | 4 Match flow and input | match.js (start, playing, paused, won and lost states; restart; deaths resolved after both act), input.js (held keys, latches, actions, preventDefault, releaseAll), rng.js, bot stub. Tests AC-2, 3, 7 (through step), 18, 19, 20, 24, 37 red, then green | run-checks: 4/4 PASS (21 tests) | see next commit |
-| 2026-12-11 | 5 Bot AI | bot.js (patrol, chase and strafe, search; view cone and line of sight; reaction delay; fire interval; aim spread; stuck recovery; alert when shot), hurt handling with rate-limited flash, circle separation, duel.js harness on the real step(). Tests AC-13, 14, 15, 16, 17, 25 (logic), 35, 40. Two test-setup errors fixed during red/green (AC-14 cone-edge position was behind cover; AC-25 bot not held still); assertions unchanged | run-checks: 4/4 PASS (29 tests). Balance: AC-16 hit rate 0.58; AC-17 win rate 0.87, mean health on win 34.0 | see next commit |
-| 2026-12-11 | 6 Pickups | pickups.js (heal capped at max, not consumed at full health, respawn timer, player-first order), wired into step(). Tests AC-21, 22, 41 and the FR-15 bot pickup-seeking test. One setup fix: the FR-15 test player was visible to the bot | run-checks: 4/4 PASS (33 tests) | see next commit |
-| 2026-12-11 | 7 Balance tuning | Swept the bot spread, interval and damage on the real step(). Chose aimSpread 0.09 | Balance tests: AC-16 hit 0.51; AC-17 win 0.90, health on win 39.2. run-checks: 4/4 PASS (33 tests) | see next commit |
-| 2026-12-11 | 8 3D presentation | index.html, styles.css, render/scene.js (arena, bot, pickups, weapon, lights, shadows, interpolation, resize, WebGL check), render/effects.js (pooled tracers and sparks), ui/hud.js (overlays, HUD values, hit marker, direction indicator, vignette, live region; brought forward from step 9), main.js fixed-step loop. Browser check in Chrome via automation: start screen, start, move, fire (5 shots in 0.9 s), bot visible and shoots back, auto reload, Esc pause and Enter resume, no console errors. Visual fixes after the first screenshot: brighter materials, toneMapped:false on neon, smaller weapon, hidden cursor. Vite chunk warning threshold raised to 800 kB (bundle 560 KiB; AC-29 enforces 1 MB) | run-checks: 4/4 PASS (33 tests); bundle 560.0 KiB | see next commit |
-| 2026-12-11 | 9 HUD, overlays and audio | audio/sfx.js: Web Audio synthesised shot, bot shot, hit, hurt, pickup, reload, reloaded, win and lose sounds; mute toggle; silent fallback. Wired into main.js (unlock on first key or click, M toggles, HUD shows state). HUD and overlays landed in step 8. Tests AC-23 (toggle) and AC-39 red, then green. Browser: M toggles the HUD on → off → on, no console errors. Audibility is a manual check | run-checks: 4/4 PASS (35 tests) | see next commit |
-| 2026-12-11 | 10 Lightweight and safety checks | tests/static.test.js (AC-34: green at first run because the code already complied; kept as a regression guard), src/perf.js and its tests (average fps, p95), the ?perf readout and automatic shadow fallback (p95 > 25 ms after a 5 s warm-up). Bundle check already registered in step 1 (AC-29) | run-checks: 4/4 PASS (38 tests). Browser ?perf indication (not the formal AC-27 check): 60.0 fps average, p95 17.0 ms, 1536×826 @1.25x, shadows on | see next commit |
-| 2026-12-11 | 11 Run docs | README 'Play the game' section (npm ci, npm start, controls, commands, ?perf), checkpoint statuses updated; CLAUDE.md Project commands; src/README.md and tests/README.md; changes/0001-arena-fps/manual-checks.md (M-1 to M-11) | run-checks: 4/4 PASS (38 tests) | see next commit |
+| 2026-12-11 | 2 Arena, geometry, movement | constants, geometry (collision, rays, LOS), arena layout, player movement. Tests AC-4, 5, 6, 32, 36 red, then green | run-checks: 4/4 PASS (6 tests) | 1b13581 |
+| 2026-12-11 | 3 Weapon and damage | weapon.js: fire rate, magazine, auto/manual reload, instant-hit castShot, damage clamp. Tests AC-7 (logic), 8, 9, 10, 11, 12 red, then green | run-checks: 4/4 PASS (12 tests) | 92673ce |
+| 2026-12-11 | 4 Match flow and input | match.js (start, playing, paused, won and lost states; restart; deaths resolved after both act), input.js (held keys, latches, actions, preventDefault, releaseAll), rng.js, bot stub. Tests AC-2, 3, 7 (through step), 18, 19, 20, 24, 37 red, then green | run-checks: 4/4 PASS (21 tests) | f209664 |
+| 2026-12-11 | 5 Bot AI | bot.js (patrol, chase and strafe, search; view cone and line of sight; reaction delay; fire interval; aim spread; stuck recovery; alert when shot), hurt handling with rate-limited flash, circle separation, duel.js harness on the real step(). Tests AC-13, 14, 15, 16, 17, 25 (logic), 35, 40. Two test-setup errors fixed during red/green (AC-14 cone-edge position was behind cover; AC-25 bot not held still); assertions unchanged | run-checks: 4/4 PASS (29 tests). Balance: AC-16 hit rate 0.58; AC-17 win rate 0.87, mean health on win 34.0 | 2f492c3 |
+| 2026-12-11 | 6 Pickups | pickups.js (heal capped at max, not consumed at full health, respawn timer, player-first order), wired into step(). Tests AC-21, 22, 41 and the FR-15 bot pickup-seeking test. One setup fix: the FR-15 test player was visible to the bot | run-checks: 4/4 PASS (33 tests) | 886b688 |
+| 2026-12-11 | 7 Balance tuning | Swept the bot spread, interval and damage on the real step(). Chose aimSpread 0.09 | Balance tests: AC-16 hit 0.51; AC-17 win 0.90, health on win 39.2. run-checks: 4/4 PASS (33 tests) | 9fc46eb |
+| 2026-12-11 | 8 3D presentation | index.html, styles.css, render/scene.js (arena, bot, pickups, weapon, lights, shadows, interpolation, resize, WebGL check), render/effects.js (pooled tracers and sparks), ui/hud.js (overlays, HUD values, hit marker, direction indicator, vignette, live region; brought forward from step 9), main.js fixed-step loop. Browser check in Chrome via automation: start screen, start, move, fire (5 shots in 0.9 s), bot visible and shoots back, auto reload, Esc pause and Enter resume, no console errors. Visual fixes after the first screenshot: brighter materials, toneMapped:false on neon, smaller weapon, hidden cursor. Vite chunk warning threshold raised to 800 kB (bundle 560 KiB; AC-29 enforces 1 MB) | run-checks: 4/4 PASS (33 tests); bundle 560.0 KiB | 5603d7c |
+| 2026-12-11 | 9 HUD, overlays and audio | audio/sfx.js: Web Audio synthesised shot, bot shot, hit, hurt, pickup, reload, reloaded, win and lose sounds; mute toggle; silent fallback. Wired into main.js (unlock on first key or click, M toggles, HUD shows state). HUD and overlays landed in step 8. Tests AC-23 (toggle) and AC-39 red, then green. Browser: M toggles the HUD on → off → on, no console errors. Audibility is a manual check | run-checks: 4/4 PASS (35 tests) | e8ddf82 |
+| 2026-12-11 | 10 Lightweight and safety checks | tests/static.test.js (AC-34: green at first run because the code already complied; kept as a regression guard), src/perf.js and its tests (average fps, p95), the ?perf readout and automatic shadow fallback (p95 > 25 ms after a 5 s warm-up). Bundle check already registered in step 1 (AC-29) | run-checks: 4/4 PASS (38 tests). Browser ?perf indication (not the formal AC-27 check): 60.0 fps average, p95 17.0 ms, 1536×826 @1.25x, shadows on | 64a83a6 |
+| 2026-12-11 | 11 Run docs | README 'Play the game' section (npm ci, npm start, controls, commands, ?perf), checkpoint statuses updated; CLAUDE.md Project commands; src/README.md and tests/README.md; changes/0001-arena-fps/manual-checks.md (M-1 to M-11) | run-checks: 4/4 PASS (38 tests) | ec40f0d |
+| 2026-12-11 | Build complete | Clean `npm ci` from the lockfile, then the full checks. The first `npm ci` failed with EPERM because the Vite dev server started for browser checks held a lock on the Rolldown native binary on Windows; after stopping that process it succeeded | `npm ci`: 0 vulnerabilities. run-checks: 4/4 PASS (harness, 38 tests in 12 files, build, bundle 560 KiB) | ec40f0d |
 
 ## Deviations from the approved spec or plan
 
-None.
+None to the approved spec's scope. These implementation details differ from or go beyond the plan's text, and are listed for the G4 review:
+
+| # | Deviation | Reason | Impact |
+|---|---|---|---|
+| D-B1 | Added `vitest.config.js` (not in the plan file list) | Vite's root is `src/` while tests live in `tests/`. Vitest gives a separate config priority (checked in the Vitest 5 docs) | Build config only |
+| D-B2 | Added `src/perf.js` and `tests/perf.test.js` (not in the plan file list) | Keeps the `?perf` readout and the shadow fallback statistics pure and testable | Tooling for AC-27, no gameplay change |
+| D-B3 | HUD and overlays (`src/ui/hud.js`) were built in step 8 instead of step 9 | Needed for a playable browser check in step 8 | Order only |
+| D-B4 | When shot while not chasing, the bot turns and searches towards the shooter (`alert` in `bot.js`) | Without it the bot ignores being shot from behind, which feels broken. It's a detail of FR-8 behaviour, not a new feature | Product owner to confirm at G4 |
+| D-B5 | A pickup is not used up by someone at full health | AC-22 only requires health to stay at 100; leaving the pickup available is the common convention | Product owner to confirm at G4 |
+| D-B6 | Vite `chunkSizeWarningLimit: 800` and dev port 5173 | Silences a warning for the expected single Three.js bundle. AC-29's 1 MB check remains the binding budget | None |
 
 ## Continuation note
 
-G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. G2 approved v1.0 and tagged `checkpoint-spec`. G3 approved and tagged `checkpoint-plan`. ADRs Accepted. Next: the human runs /sdlc-build 0001 (plan steps 1–11).
+G1 accepted on 2026-12-11 and tagged `checkpoint-intent`. G2 approved v1.0 and tagged `checkpoint-spec`. Build complete on 2026-12-11: plan steps 1–11 are committed (745c495 to ec40f0d), and run-checks passes 4/4 after a clean `npm ci`. Next: /sdlc-verify 0001 (independent-reviewer + verifier). Then run the manual checks in `manual-checks.md`; the product owner playtest (M-10) is needed for AC-31. Browser observations so far, by Claude via Chrome automation and NOT independent verification: start screen, start, move, fire, hits on the player, auto reload, pause/resume, mute toggle, ?perf at 60 fps / p95 17 ms at 1536×826, no console errors. Gotchas: on Windows, stop any running `npm start` / Vite server before `npm ci` (an EPERM lock on the Rolldown binary). D-B4 and D-B5 need a product owner decision at G4.
 
 ## Release notes
 
