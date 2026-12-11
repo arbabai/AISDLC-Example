@@ -38,6 +38,7 @@
 | 2026-12-11 | Tag `checkpoint-spec` approved | Workshop checkpoint | Muhammad Arbab |
 | 2026-12-11 | Plan approved. ADR-0001 and ADR-0002 Accepted. Harness changes approved (quality-checks.json, CI npm ci, CLAUDE.md commands). Refinements: npm ci as the install command; balance simulations use the real game logic; focus on visuals, smoothness and controls for a live demo; verification.md separates evidence types; no scope or dependency growth | G3 | Muhammad Arbab |
 | 2026-12-11 | Tag `checkpoint-plan` approved | Workshop checkpoint | Muhammad Arbab |
+| 2026-12-11 | Balance tuning (step 7, within D-1): bot aimSpread 0.083 → 0.09. Other plan start values kept. Final: player move 6 m/s, turn 2.4 rad/s, fire 0.2 s, damage 10, magazine 8, reload 1.5 s; bot move 4 m/s, strafe 3 m/s, view cone 120°, reaction 0.6 s, fire 0.3 s, damage 15, aim spread ±0.09 rad, hit radius 0.8 m, search 4 s, stuck 1.5 s, low health 40; pickup +35, respawn 15 s | Sweep of 6 configs: centred AC-16 (hit 0.51 at 12 m) while AC-17 holds (win 0.90, mean health on win 39.2). Slightly kinder to a human keyboard aimer | Claude (within approved D-1 tuning; product owner playtest decides at G4) |
 
 ## Implementation log
 
@@ -49,6 +50,7 @@
 | 2026-12-11 | 4 Match flow and input | match.js (start, playing, paused, won and lost states; restart; deaths resolved after both act), input.js (held keys, latches, actions, preventDefault, releaseAll), rng.js, bot stub. Tests AC-2, 3, 7 (through step), 18, 19, 20, 24, 37 red, then green | run-checks: 4/4 PASS (21 tests) | see next commit |
 | 2026-12-11 | 5 Bot AI | bot.js (patrol, chase and strafe, search; view cone and line of sight; reaction delay; fire interval; aim spread; stuck recovery; alert when shot), hurt handling with rate-limited flash, circle separation, duel.js harness on the real step(). Tests AC-13, 14, 15, 16, 17, 25 (logic), 35, 40. Two test-setup errors fixed during red/green (AC-14 cone-edge position was behind cover; AC-25 bot not held still); assertions unchanged | run-checks: 4/4 PASS (29 tests). Balance: AC-16 hit rate 0.58; AC-17 win rate 0.87, mean health on win 34.0 | see next commit |
 | 2026-12-11 | 6 Pickups | pickups.js (heal capped at max, not consumed at full health, respawn timer, player-first order), wired into step(). Tests AC-21, 22, 41 and the FR-15 bot pickup-seeking test. One setup fix: the FR-15 test player was visible to the bot | run-checks: 4/4 PASS (33 tests) | see next commit |
+| 2026-12-11 | 7 Balance tuning | Swept the bot spread, interval and damage on the real step(). Chose aimSpread 0.09 | Balance tests: AC-16 hit 0.51; AC-17 win 0.90, health on win 39.2. run-checks: 4/4 PASS (33 tests) | see next commit |
 
 ## Deviations from the approved spec or plan
 

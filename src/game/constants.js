@@ -36,7 +36,7 @@ export const BOT = {
   fireInterval: 0.3,
   damage: 15,
   /** Maximum aim error either side of the true direction, in radians. */
-  aimSpread: 0.083,
+  aimSpread: 0.09,
   /** The bot prefers to fight inside this distance band. */
   preferredRange: { min: 9, max: 15 },
   searchDuration: 4,
