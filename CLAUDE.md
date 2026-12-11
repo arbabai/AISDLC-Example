@@ -51,4 +51,7 @@ This repository is an **AI-native SDLC reference project**. Product intents are 
 
 - `node scripts/run-checks.mjs`: harness validation plus all registered quality checks. A Stop hook also runs it when non-Markdown files have changed.
 - `node scripts/validate-harness.mjs`: validates skills, subagents, hooks, settings, templates, and scans for secrets.
-- Application build, test and run commands: *not yet defined; the first approved plan adds them here.*
+- `npm ci`: install the pinned dependencies (Node.js 22.12 or later; ADR-0001).
+- `npm start`: run the game locally with the Vite dev server (http://localhost:5173; add `?perf` for a frame-time readout).
+- `npm test`: Vitest unit, scenario and balance tests in Node (no browser or GPU).
+- `npm run build`, then `npm run check:bundle`: production build to `dist/`, then the size and external-URL check (AC-29).

@@ -17,6 +17,43 @@ It shows how a software project can be set up so that an AI coding agent (Claude
 
 Humans decide at each gate. The starter state (tag `workshop-start`) deliberately contains **no application**: only the delivery environment. The product is introduced later as an intent, and its whole journey is preserved in Git so you can inspect every intermediate artifact.
 
+## Play the game: Neon Arena
+
+The product built through this lifecycle is **Neon Arena**, a lightweight 3D first-person arena shooter that runs in the browser. You play against one computer-controlled bot, using only the keyboard.
+
+**Prerequisites:** [Node.js](https://nodejs.org/) **22.12 or later** (check with `node --version`) and a current desktop Chrome, Edge or Firefox.
+
+```bash
+npm ci        # reproducible install from package-lock.json (three, vite, vitest)
+npm start     # starts a local server and opens http://localhost:5173
+```
+
+If the browser does not open by itself, open the URL that `npm start` prints. Press **Enter** (or click **Start**) to play.
+
+| Key | Action |
+|---|---|
+| <kbd>↑</kbd> <kbd>↓</kbd> | Move forward / back |
+| <kbd>←</kbd> <kbd>→</kbd> | Turn left / right |
+| <kbd>Space</kbd> | Fire (hold for automatic fire) |
+| <kbd>R</kbd> | Reload (also automatic when the magazine is empty) |
+| <kbd>Esc</kbd> / <kbd>P</kbd> | Pause and resume (the game also pauses when the tab loses focus) |
+| <kbd>M</kbd> | Sound on / off |
+| <kbd>Enter</kbd> | Start, resume, or play again |
+
+Each side has 100 health and one life. Use cover, pick up the green crystals to heal, and remember that the bot needs a moment to react when it spots you.
+
+**Other commands:**
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the automated tests (game rules, bot, balance, input, sound, safety) in Node, with no browser needed |
+| `npm run build` | Builds the static game into `dist/` |
+| `npm run preview` | Serves the built `dist/` locally |
+| `npm run check:bundle` | Checks the build is under 1 MB and loads nothing from external hosts |
+| `node scripts/run-checks.mjs` | Runs every registered check (harness, tests, build, bundle), the same as CI |
+
+Add `?perf` to the URL (for example `http://localhost:5173/?perf`) to show a frame-rate readout with the average fps and the 95th-percentile frame time.
+
 ## Learning objectives
 
 After exploring this repository you should be able to explain and reuse:
@@ -78,8 +115,8 @@ AISDLC-Example/
 │   └── _template/                  intent · spec · plan · record · verification
 │       (later: 0001-<first-intent>/, 0002-<next-feature>/, …)
 │
-├── src/                          ◆ Application source (empty until the first build)
-├── tests/                        ◆ Automated tests (empty until the first build)
+├── src/                          ◆ Application source: Neon Arena (game rules in src/game/, view in src/render/)
+├── tests/                        ◆ Automated tests, named by acceptance-criterion ID
 ├── scripts/                      ⚙ Stack-independent checks
 │   ├── run-checks.mjs              Single definition of "checks pass"
 │   ├── quality-checks.json         Registered check commands (filled by the first plan)
@@ -107,7 +144,7 @@ AISDLC-Example/
 
 - [Claude Code](https://code.claude.com/docs/en/overview) (validated with v2.1.341)
 - Git
-- Node.js 18 or later on your `PATH` (the hooks and check scripts are dependency-free Node scripts that run on Windows, macOS and Linux)
+- Node.js on your `PATH`: 18 or later for the hooks and check scripts (dependency-free, on Windows, macOS and Linux), and **22.12 or later** to run and test the game
 
 ### 1. Clone and open in Claude Code
 
@@ -179,9 +216,9 @@ The repository progressively demonstrates the full delivery lifecycle. The start
 | Tag | State | Status |
 |---|---|---|
 | `workshop-start` | Delivery environment only: harness, templates, research, docs; no product | ✅ **Available** |
-| `checkpoint-intent` | First product intent accepted (`intent.md`) | ⏳ Planned |
-| `checkpoint-spec` | Specification and acceptance criteria approved (`spec.md`) | ⏳ Planned |
-| `checkpoint-plan` | Implementation plan, test strategy and ADRs approved (`plan.md`) | ⏳ Planned |
+| `checkpoint-intent` | First product intent accepted (`intent.md`) | ✅ **Available** |
+| `checkpoint-spec` | Specification and acceptance criteria approved (`spec.md`) | ✅ **Available** |
+| `checkpoint-plan` | Implementation plan, test strategy and ADRs approved (`plan.md`) | ✅ **Available** |
 | `checkpoint-build` | Implementation and tests complete | ⏳ Planned |
 | `checkpoint-verify` | Independent review and verification recorded (`verification.md`) | ⏳ Planned |
 | `workshop-complete` | Global context updated; completed application | ⏳ Planned |

@@ -1,7 +1,14 @@
 # src/
 
-Application source code. **Empty in the starter state.**
+Application source for **Neon Arena** (change `0001`). The stack is plain JavaScript ES modules, Three.js and Vite; see ADR-0001.
 
-The technology stack is chosen deliberately in the first change's implementation plan (`/sdlc-plan`), recorded as an ADR in `docs/architecture/decisions/`, and summarised in `docs/architecture/overview.md`. Build configuration (for example `package.json` or `pyproject.toml`) goes at the repository root, unless that ADR records a different stack-conventional layout.
-
-Code is written only through `/sdlc-build`, after the plan is approved at gate G3, or as a Tier 0 quick change.
+| Path | Contents |
+|---|---|
+| `index.html`, `styles.css` | Page shell, HUD and overlay screens |
+| `main.js` | Bootstraps the game: fixed-step loop, keyboard, view, HUD, audio |
+| `game/` | **Pure game rules** with no DOM or Three.js (ADR-0002): arena, geometry, movement, weapon, bot, pickups, match, seeded RNG, balance duels, and `constants.js` with all tuning values |
+| `input.js` | Keyboard mapping and latches |
+| `render/` | Three.js scene and shot effects; they only read the game state |
+| `ui/hud.js` | HUD values and overlays |
+| `audio/sfx.js` | Sound effects synthesised with Web Audio (no audio files) |
+| `perf.js` | Frame-time statistics for the `?perf` readout and the shadow fallback |
