@@ -7,6 +7,7 @@ import { consumeLatches, createInput, onKeyDown, onKeyUp, readControls, releaseA
 import { createView, webglAvailable } from "./render/scene.js";
 import { createEffects } from "./render/effects.js";
 import { createHud } from "./ui/hud.js";
+import { createSfx, soundForEvent } from "./audio/sfx.js";
 
 function pose(match) {
   const { player, bot } = match;
@@ -30,8 +31,13 @@ function start() {
   }
   const effects = createEffects(view.scene);
   const input = createInput();
+  const sfx = createSfx();
 
-  window.addEventListener("keydown", (e) => onKeyDown(input, e));
+  window.addEventListener("keydown", (e) => {
+    sfx.unlock(); // browsers allow audio only after a user gesture
+    onKeyDown(input, e);
+  });
+  window.addEventListener("pointerdown", () => sfx.unlock());
   window.addEventListener("keyup", (e) => onKeyUp(input, e));
   const loseFocus = () => {
     releaseAll(input);
@@ -54,11 +60,17 @@ function start() {
       view.onEvent(e);
       effects.onEvent(e);
       hud.onEvent(e);
+      const sound = soundForEvent(e);
+      if (sound) sfx.play(sound);
     }
   }
 
   function applyActions() {
     for (const action of takeActions(input)) {
+      if (action === "mute") {
+        hud.setMuted(sfx.toggleMute());
+        continue;
+      }
       const before = match.phase;
       handleAction(match, action);
       if (match.phase !== before) {
